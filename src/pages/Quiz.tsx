@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import LoadingSpinner from '../components/LoadingSpinner';
 import QuizQuestionCard from '../components/QuizQuestion';
+import { CheckIcon } from '../components/Icons';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import {
@@ -326,7 +327,7 @@ export default function QuizPage() {
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                 Saving…
               </>
-            ) : result ? 'Submitted ✓' : 'Submit answers'}
+            ) : result ? <><CheckIcon className="h-4 w-4" /> Submitted</> : 'Submit answers'}
           </button>
         </div>
 
@@ -341,7 +342,7 @@ export default function QuizPage() {
               disabled={submitting || Boolean(result)}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600"
             >
-              {submitting ? 'Saving…' : result ? 'Submitted ✓' : 'Submit'}
+              {submitting ? 'Saving…' : result ? <><CheckIcon className="h-4 w-4" /> Submitted</> : 'Submit'}
             </button>
           </div>
         </div>

@@ -10,6 +10,7 @@ import { getAllCurriculumDocs, getAllProgress } from '../lib/firestore';
 import type { ProgressDoc } from '../lib/types';
 import { loKey, percent, safeNumber, effectiveUnlockedCoc } from '../lib/utils';
 import clsx from 'clsx';
+import { BookOpenIcon, ClipboardIcon } from '../components/Icons';
 
 export default function DashboardPage() {
   const { user, profile } = useAuth();
@@ -159,7 +160,7 @@ export default function DashboardPage() {
           {/* Welcome header */}
           <div className="mb-5 animate-fade-in sm:mb-6">
             <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100 sm:text-2xl">
-              Welcome back{profile?.displayName ? `, ${profile.displayName.split(' ')[0]}` : ''}! 👋
+              Welcome back{profile?.displayName ? `, ${profile.displayName.split(' ')[0]}` : ''}!
             </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               Continue your learning journey. You&apos;re on COC {currentCoc}.
@@ -276,12 +277,12 @@ export default function DashboardPage() {
                               if (lockedSelected) e.preventDefault();
                             }}
                             className={clsx(
-                              'inline-flex flex-1 items-center justify-center rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+                              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
                               'bg-slate-100 text-slate-600 hover:bg-slate-200 active:bg-slate-300 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600',
                               lockedSelected && 'pointer-events-none'
                             )}
                           >
-                            📖 Lesson
+                            <BookOpenIcon className="h-4 w-4" /> Lesson
                           </Link>
                           <Link
                             to={`/quiz/${selected.cocNumber}/${lo.lo_id}`}
@@ -289,11 +290,11 @@ export default function DashboardPage() {
                               if (lockedSelected) e.preventDefault();
                             }}
                             className={clsx(
-                              'inline-flex flex-1 items-center justify-center rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-500 dark:hover:bg-indigo-600',
+                              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-500 dark:hover:bg-indigo-600',
                               lockedSelected && 'pointer-events-none opacity-60'
                             )}
                           >
-                            📝 Quiz
+                            <ClipboardIcon className="h-4 w-4" /> Quiz
                           </Link>
                         </div>
                       </div>

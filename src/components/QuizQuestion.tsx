@@ -1,6 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import type { QuizQuestion } from '../lib/types';
+import { CheckIcon } from './Icons';
 
 type Feedback = {
   correctIndex: number | null;
@@ -71,7 +72,7 @@ export default function QuizQuestionCard({
                 <span className="ml-2 text-xs font-medium text-slate-500 dark:text-slate-400">Your answer</span>
               ) : null}
               {isReview && correct ? (
-                <span className="ml-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">✓ Correct</span>
+                <span className="ml-2 inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><CheckIcon className="h-3.5 w-3.5" /> Correct</span>
               ) : null}
             </button>
           );

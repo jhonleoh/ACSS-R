@@ -80,10 +80,6 @@ export default function Sidebar({
           })}
         </ul>
       </div>
-
-      <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">
-        <span className="font-medium text-slate-500 dark:text-slate-400">Tip:</span> Videos are streamed from YouTube to keep costs at zero.
-      </div>
     </nav>
   );
 
