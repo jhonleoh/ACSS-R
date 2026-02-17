@@ -1,0 +1,299 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { CurriculumDoc } from '../lib/types';
+import { adminDeleteCurriculumDoc, adminUpsertCurriculumDoc, getAllCurriculumDocs, getCurriculumDoc } from '../lib/firestore';
+
+type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;
+
+function cocNumberFromId(id: string) {
+  const n = Number(String(id).replace('coc_', ''));
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+function emptyCoc(title = 'New Competency'):
+  CurriculumDoc {
+  return {
+    title,
+    learning_outcomes: [],
+  } as any;
+}
+
+export default function AdminCurriculumEditor({ push }: { push: ToastFn }) {
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [cocs, setCocs] = useState<Array<{ id: string; data: CurriculumDoc }>>([]);
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [doc, setDoc] = useState<CurriculumDoc | null>(null);
+
+  const [newCocNumber, setNewCocNumber] = useState<number>(Math.max(1, (cocNumberFromId(cocs?.[cocs.length - 1]?.id ?? 'coc_1') + 1)));
+
+  const selectedNumber = useMemo(() => cocNumberFromId(selectedId || 'coc_1'), [selectedId]);
+
+  const refresh = async () => {
+    setLoading(true);
+    try {
+      const list = await getAllCurriculumDocs();
+      setCocs(list);
+      if (!selectedId && list.length) {
+        setSelectedId(list[0].id);
+      }
+    } catch (e: any) {
+      push(e?.message ?? 'Could not load curriculum.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      if (!selectedId) return;
+      setLoading(true);
+      try {
+        const n = cocNumberFromId(selectedId);
+        const data = await getCurriculumDoc(n);
+        setDoc(data ? (JSON.parse(JSON.stringify(data)) as CurriculumDoc) : emptyCoc(`COC ${n}`));
+      } catch (e: any) {
+        push(e?.message ?? 'Could not load COC doc.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
+
+  const addCoc = async () => {
+    const n = Math.max(1, Number(newCocNumber || 1));
+    const id = `coc_${n}`;
+    setSelectedId(id);
+    setDoc(emptyCoc(`COC ${n}`));
+  };
+
+  const save = async () => {
+    if (!doc) return;
+    setSaving(true);
+    try {
+      await adminUpsertCurriculumDoc(selectedNumber, doc);
+      push('COC saved.', 'success');
+      await refresh();
+    } catch (e: any) {
+      push(e?.message ?? 'Could not save COC.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const del = async () => {
+    if (!selectedId) return;
+    if (!confirm(`Delete ${selectedId}? This cannot be undone.`)) return;
+    setSaving(true);
+    try {
+      await adminDeleteCurriculumDoc(selectedNumber);
+      push('COC deleted.', 'success');
+      setSelectedId('');
+      setDoc(null);
+      await refresh();
+    } catch (e: any) {
+      push(e?.message ?? 'Could not delete COC.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateLo = (idx: number, patch: any) => {
+    if (!doc) return;
+    const los = Array.isArray((doc as any).learning_outcomes) ? [...(doc as any).learning_outcomes] : [];
+    los[idx] = { ...(los[idx] ?? {}), ...patch };
+    setDoc({ ...(doc as any), learning_outcomes: los });
+  };
+
+  const addLo = () => {
+    if (!doc) return;
+    const los = Array.isArray((doc as any).learning_outcomes) ? [...(doc as any).learning_outcomes] : [];
+    los.push({ lo_id: `lo${los.length + 1}`, title: 'New LO', video_id: '', image_url: '', content_text: '' });
+    setDoc({ ...(doc as any), learning_outcomes: los });
+  };
+
+  const removeLo = (idx: number) => {
+    if (!doc) return;
+    const los = Array.isArray((doc as any).learning_outcomes) ? [...(doc as any).learning_outcomes] : [];
+    los.splice(idx, 1);
+    setDoc({ ...(doc as any), learning_outcomes: los });
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+      <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+        <div className="flex items-center justify-between">
+          <div className="text-sm font-semibold">Competencies (COC)</div>
+          <button
+            onClick={refresh}
+            disabled={loading}
+            className="rounded-md border border-slate-200 px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-60 dark:border-slate-800 dark:hover:bg-slate-900"
+          >
+            Refresh
+          </button>
+        </div>
+
+        <div className="mt-3 flex gap-2">
+          <input
+            type="number"
+            min={1}
+            value={newCocNumber}
+            onChange={(e) => setNewCocNumber(Number(e.target.value))}
+            className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm dark:border-slate-800 dark:bg-slate-950"
+          />
+          <button
+            onClick={addCoc}
+            className="flex-1 rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-95 dark:bg-slate-100 dark:text-slate-950"
+          >
+            Add COC
+          </button>
+        </div>
+
+        <div className="mt-3 max-h-[420px] overflow-auto rounded-lg border border-slate-200 dark:border-slate-800">
+          {loading ? (
+            <div className="p-3 text-sm text-slate-500">Loading…</div>
+          ) : (
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+              {cocs.map((c) => (
+                <li key={c.id}>
+                  <button
+                    onClick={() => setSelectedId(c.id)}
+                    className={`w-full px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-900 ${
+                      selectedId === c.id ? 'bg-slate-50 dark:bg-slate-900' : ''
+                    }`}
+                  >
+                    <div className="font-medium">{c.id}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{c.data?.title}</div>
+                  </button>
+                </li>
+              ))}
+              {cocs.length === 0 ? <li className="p-3 text-sm text-slate-500">No COCs yet.</li> : null}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+        {!doc ? (
+          <div className="text-sm text-slate-500">Select a COC to edit.</div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Editing</div>
+                <div className="text-sm font-semibold">{selectedId || `coc_${selectedNumber}`}</div>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={del}
+                  disabled={saving}
+                  className="rounded-md border border-rose-200 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/40 dark:text-rose-200 dark:hover:bg-rose-950/30"
+                >
+                  Delete
+                </button>
+                <button
+                  onClick={save}
+                  disabled={saving}
+                  className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-95 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950"
+                >
+                  {saving ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            </div>
+
+            <label className="mt-4 block text-sm">
+              <div className="text-xs text-slate-500 dark:text-slate-400">COC title</div>
+              <input
+                value={(doc as any).title ?? ''}
+                onChange={(e) => setDoc({ ...(doc as any), title: e.target.value })}
+                className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+              />
+            </label>
+
+            <div className="mt-4 flex items-center justify-between">
+              <div className="text-sm font-semibold">Learning Outcomes (LO)</div>
+              <button
+                onClick={addLo}
+                className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+              >
+                Add LO
+              </button>
+            </div>
+
+            <div className="mt-3 space-y-3">
+              {(Array.isArray((doc as any).learning_outcomes) ? (doc as any).learning_outcomes : []).map((lo: any, idx: number) => (
+                <div key={`${idx}-${lo?.lo_id ?? 'lo'}`} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="text-sm font-medium">{lo?.title || `LO ${idx + 1}`}</div>
+                    <button
+                      onClick={() => removeLo(idx)}
+                      className="rounded-md border border-rose-200 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-200 dark:hover:bg-rose-950/30"
+                    >
+                      Remove
+                    </button>
+                  </div>
+
+                  <div className="mt-3 grid gap-3 md:grid-cols-2">
+                    <label className="text-sm">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">lo_id</div>
+                      <input
+                        value={lo?.lo_id ?? ''}
+                        onChange={(e) => updateLo(idx, { lo_id: e.target.value })}
+                        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                      />
+                    </label>
+                    <label className="text-sm">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">title</div>
+                      <input
+                        value={lo?.title ?? ''}
+                        onChange={(e) => updateLo(idx, { title: e.target.value })}
+                        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                      />
+                    </label>
+                    <label className="text-sm">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">YouTube video id</div>
+                      <input
+                        value={lo?.video_id ?? ''}
+                        onChange={(e) => updateLo(idx, { video_id: e.target.value })}
+                        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                      />
+                    </label>
+                    <label className="text-sm">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">Image URL (Imgur/Drive public link)</div>
+                      <input
+                        value={lo?.image_url ?? ''}
+                        onChange={(e) => updateLo(idx, { image_url: e.target.value })}
+                        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="mt-3 block text-sm">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Content (Markdown)</div>
+                    <textarea
+                      value={lo?.content_text ?? ''}
+                      onChange={(e) => updateLo(idx, { content_text: e.target.value })}
+                      rows={6}
+                      className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs dark:border-slate-800 dark:bg-slate-950"
+                    />
+                  </label>
+                </div>
+              ))}
+              {(Array.isArray((doc as any).learning_outcomes) ? (doc as any).learning_outcomes : []).length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-800">
+                  No learning outcomes yet. Click “Add LO”.
+                </div>
+              ) : null}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

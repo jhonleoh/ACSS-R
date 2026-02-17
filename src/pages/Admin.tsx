@@ -5,22 +5,19 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import {
   adminDeleteAllProgress,
-  adminDeleteCurriculumDoc,
-  adminDeleteQuizDoc,
   adminGetUserProgress,
   adminListUsers,
   adminUpdateUser,
-  adminUpsertCurriculumDoc,
-  adminUpsertQuizDoc,
-  getAllCurriculumDocs,
   getAppSettings,
   setAppSettings,
 } from '../lib/firestore';
-import type { AppSettings, CurriculumDoc, ProgressDoc, QuizDoc, UserProfile } from '../lib/types';
+import type { AppSettings, ProgressDoc, UserProfile } from '../lib/types';
 import { auth } from '../firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import AdminSeedPage from './AdminSeed';
 import { clamp } from '../lib/utils';
+import AdminCurriculumEditor from '../components/AdminCurriculumEditor';
+import AdminQuizEditor from '../components/AdminQuizEditor';
 
 type TabKey = 'students' | 'curriculum' | 'quizzes' | 'settings' | 'seed';
 
@@ -62,16 +59,6 @@ export default function AdminPage() {
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [selectedProgress, setSelectedProgress] = useState<ProgressDoc[] | null>(null);
   const [studentBusy, setStudentBusy] = useState(false);
-
-  // Curriculum
-  const [cocDocId, setCocDocId] = useState('coc_1');
-  const [currJson, setCurrJson] = useState<string>('');
-  const [currBusy, setCurrBusy] = useState(false);
-
-  // Quizzes
-  const [quizDocId, setQuizDocId] = useState('coc1_lo1');
-  const [quizJson, setQuizJson] = useState<string>('');
-  const [quizBusy, setQuizBusy] = useState(false);
 
   // Settings
   const [settings, setSettings] = useState<AppSettings>({ passing_percent: 75 });
@@ -157,7 +144,23 @@ export default function AdminPage() {
   const updateOverrides = async (uid: string, patch: Partial<UserProfile>) => {
     setStudentBusy(true);
     try {
-      await adminUpdateUser(uid, patch);
+      // Keep current_coc in sync with admin overrides so the UI (and student experience) reflects the change.
+      const existing = users.find((u) => u.uid === uid)?.profile;
+      const current = Number(existing?.current_coc ?? 1);
+      const mu = patch.manual_unlock_coc;
+      const ml = patch.manual_lock_coc;
+      const next: Partial<UserProfile> = { ...patch };
+
+      // If admin manually unlocks a higher COC, bump current_coc up as well.
+      if (typeof mu === 'number' && Number.isFinite(mu) && mu > current) {
+        next.current_coc = mu;
+      }
+      // If admin manually locks down to a lower COC, clamp current_coc down as well.
+      if (typeof ml === 'number' && Number.isFinite(ml) && ml < (next.current_coc ?? current)) {
+        next.current_coc = ml;
+      }
+
+      await adminUpdateUser(uid, next);
       push('Student updated.', 'success');
       await refreshUsers();
     } catch (err: any) {
@@ -177,113 +180,6 @@ export default function AdminPage() {
       push(err?.message ?? 'Could not clear progress.', 'error');
     } finally {
       setStudentBusy(false);
-    }
-  };
-
-  const loadCurriculum = async () => {
-    setCurrBusy(true);
-    try {
-      const all = await getAllCurriculumDocs();
-      const found = all.find((d) => d.id === cocDocId);
-      if (!found) {
-        setCurrJson('');
-        push('COC doc not found. You can create it by saving JSON below.', 'info');
-      } else {
-        setCurrJson(JSON.stringify(found.data, null, 2));
-      }
-    } catch (err: any) {
-      push(err?.message ?? 'Could not load curriculum.', 'error');
-    } finally {
-      setCurrBusy(false);
-    }
-  };
-
-  const saveCurriculum = async () => {
-    setCurrBusy(true);
-    try {
-      const data = JSON.parse(currJson) as CurriculumDoc;
-      const n = Number(cocDocId.replace('coc_', ''));
-      if (!Number.isFinite(n) || n <= 0) throw new Error('Invalid COC id (use coc_1, coc_2, ...)');
-      await adminUpsertCurriculumDoc(n, data);
-      push('Curriculum saved.', 'success');
-    } catch (err: any) {
-      push(err?.message ?? 'Could not save curriculum (check JSON).', 'error');
-    } finally {
-      setCurrBusy(false);
-    }
-  };
-
-  const deleteCurriculum = async () => {
-    setCurrBusy(true);
-    try {
-      const n = Number(cocDocId.replace('coc_', ''));
-      if (!Number.isFinite(n) || n <= 0) throw new Error('Invalid COC id');
-      await adminDeleteCurriculumDoc(n);
-      push('Curriculum deleted.', 'success');
-      setCurrJson('');
-    } catch (err: any) {
-      push(err?.message ?? 'Could not delete curriculum.', 'error');
-    } finally {
-      setCurrBusy(false);
-    }
-  };
-
-  const loadQuiz = async () => {
-    setQuizBusy(true);
-    try {
-      // read via doc fetch using existing helper by parsing quizDocId
-      // quizDocId format: coc1_lo1
-      const m = quizDocId.match(/^coc(\d+)_(lo\d+)$/);
-      if (!m) throw new Error('Invalid quiz id (use coc1_lo1, coc2_lo2, ...)');
-      const coc = Number(m[1]);
-      const lo = m[2];
-      // We don't have a direct read-by-id helper, but quizzes are read by getQuizDoc.
-      const { getQuizDoc } = await import('../lib/firestore');
-      const q = await getQuizDoc(coc, lo);
-      if (!q) {
-        setQuizJson('');
-        push('Quiz doc not found. You can create it by saving JSON below.', 'info');
-      } else {
-        setQuizJson(JSON.stringify(q, null, 2));
-      }
-    } catch (err: any) {
-      push(err?.message ?? 'Could not load quiz.', 'error');
-    } finally {
-      setQuizBusy(false);
-    }
-  };
-
-  const saveQuiz = async () => {
-    setQuizBusy(true);
-    try {
-      const data = JSON.parse(quizJson) as QuizDoc;
-      const m = quizDocId.match(/^coc(\d+)_(lo\d+)$/);
-      if (!m) throw new Error('Invalid quiz id (use coc1_lo1, coc2_lo2, ...)');
-      const coc = Number(m[1]);
-      const lo = m[2];
-      await adminUpsertQuizDoc(coc, lo, data);
-      push('Quiz saved.', 'success');
-    } catch (err: any) {
-      push(err?.message ?? 'Could not save quiz (check JSON).', 'error');
-    } finally {
-      setQuizBusy(false);
-    }
-  };
-
-  const deleteQuiz = async () => {
-    setQuizBusy(true);
-    try {
-      const m = quizDocId.match(/^coc(\d+)_(lo\d+)$/);
-      if (!m) throw new Error('Invalid quiz id');
-      const coc = Number(m[1]);
-      const lo = m[2];
-      await adminDeleteQuizDoc(coc, lo);
-      push('Quiz deleted.', 'success');
-      setQuizJson('');
-    } catch (err: any) {
-      push(err?.message ?? 'Could not delete quiz.', 'error');
-    } finally {
-      setQuizBusy(false);
     }
   };
 
@@ -492,105 +388,13 @@ export default function AdminPage() {
 
           {tab === 'curriculum' ? (
             <Card title="Create / Edit / Delete competencies (COC), learning outcomes, and learning materials">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <label className="text-sm">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">COC document id</div>
-                  <input
-                    value={cocDocId}
-                    onChange={(e) => setCocDocId(e.target.value)}
-                    placeholder="coc_1"
-                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950 sm:w-48"
-                  />
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={loadCurriculum}
-                    disabled={currBusy}
-                    className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-60 dark:border-slate-800 dark:hover:bg-slate-900"
-                  >
-                    {currBusy ? 'Working…' : 'Load'}
-                  </button>
-                  <button
-                    onClick={saveCurriculum}
-                    disabled={currBusy}
-                    className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-95 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950"
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={deleteCurriculum}
-                    disabled={currBusy}
-                    className="rounded-md border border-rose-200 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/40 dark:text-rose-200 dark:hover:bg-rose-950/30"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-
-              <textarea
-                value={currJson}
-                onChange={(e) => setCurrJson(e.target.value)}
-                placeholder={
-                  '{\n  "title": "Install and Configure Computer Systems",\n  "learning_outcomes": [\n    {\n      "lo_id": "lo1",\n      "title": "Assemble Hardware",\n      "video_id": "dQw4w9WgXcQ",\n      "content_text": "Markdown here",\n      "image_url": "https://i.imgur.com/..."\n    }\n  ]\n}'
-                }
-                className="mt-4 h-[420px] w-full rounded-xl border border-slate-200 bg-white p-3 font-mono text-xs outline-none focus:ring-2 focus:ring-slate-300 dark:border-slate-800 dark:bg-slate-950 dark:focus:ring-slate-700"
-              />
-
-              <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                Store only YouTube video IDs and external image URLs (Imgur/Drive). No uploads needed.
-              </div>
+              <AdminCurriculumEditor push={push} />
             </Card>
           ) : null}
 
           {tab === 'quizzes' ? (
             <Card title="Create / Edit / Delete quizzes & questions">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <label className="text-sm">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Quiz document id</div>
-                  <input
-                    value={quizDocId}
-                    onChange={(e) => setQuizDocId(e.target.value)}
-                    placeholder="coc1_lo1"
-                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950 sm:w-48"
-                  />
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={loadQuiz}
-                    disabled={quizBusy}
-                    className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-60 dark:border-slate-800 dark:hover:bg-slate-900"
-                  >
-                    {quizBusy ? 'Working…' : 'Load'}
-                  </button>
-                  <button
-                    onClick={saveQuiz}
-                    disabled={quizBusy}
-                    className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-95 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950"
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={deleteQuiz}
-                    disabled={quizBusy}
-                    className="rounded-md border border-rose-200 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/40 dark:text-rose-200 dark:hover:bg-rose-950/30"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-
-              <textarea
-                value={quizJson}
-                onChange={(e) => setQuizJson(e.target.value)}
-                placeholder={
-                  '{\n  "questions": [\n    {\n      "q_text": "Which port is used for LAN?",\n      "options": ["HDMI", "RJ45", "VGA", "USB"],\n      "correct_index": 1\n    }\n  ]\n}'
-                }
-                className="mt-4 h-[420px] w-full rounded-xl border border-slate-200 bg-white p-3 font-mono text-xs outline-none focus:ring-2 focus:ring-slate-300 dark:border-slate-800 dark:bg-slate-950 dark:focus:ring-slate-700"
-              />
-
-              <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                Requirement: 20 questions per LO. Use <code>correct_index</code> (0-based) for validation.
-              </div>
+              <AdminQuizEditor push={push} />
             </Card>
           ) : null}
 
