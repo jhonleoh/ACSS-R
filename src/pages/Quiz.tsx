@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -56,6 +56,13 @@ export default function QuizPage() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ score: number; passed: boolean } | null>(null);
 
+  // --- Quiz persistence: restore answers from localStorage on mount ---
+  const storageKey = useMemo(
+    () => (Number.isFinite(cocNumber) && loId ? `quiz_progress_${cocNumber}_${loId}` : ''),
+    [cocNumber, loId]
+  );
+  const initializedRef = useRef(false);
+
   const key = useMemo(() => {
     if (!Number.isFinite(cocNumber) || !loId) return '';
     return loKey(cocNumber, loId);
@@ -89,8 +96,23 @@ export default function QuizPage() {
         setQuestions(shuffledQuestions);
         setCurriculum(cocDoc);
         setPassPercent(settings.passing_percent ?? 75);
-        setAnswers(new Array(shuffledQuestions.length).fill(null));
+
+        // Try restoring saved answers from localStorage
+        const savedKey = `quiz_progress_${cocNumber}_${loId}`;
+        let restoredAnswers: (number | null)[] | null = null;
+        try {
+          const raw = localStorage.getItem(savedKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === shuffledQuestions.length) {
+              restoredAnswers = parsed;
+            }
+          }
+        } catch { /* ignore corrupt data */ }
+
+        setAnswers(restoredAnswers ?? new Array(shuffledQuestions.length).fill(null));
         setResult(null);
+        initializedRef.current = true;
       } catch {
         push('Could not load quiz.', 'error');
         navigate('/dashboard', { replace: true });
@@ -102,6 +124,20 @@ export default function QuizPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cocNumberRaw, loId]);
+
+  // --- Quiz persistence: save answers to localStorage on change ---
+  useEffect(() => {
+    if (!initializedRef.current || !storageKey || result) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(answers));
+    } catch { /* storage full / unavailable */ }
+  }, [answers, storageKey, result]);
+
+  // Clear saved progress after successful submission
+  const clearSavedProgress = useCallback(() => {
+    if (!storageKey) return;
+    try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
+  }, [storageKey]);
 
   if (!curriculum || questions.length === 0) {
     return (
@@ -139,6 +175,7 @@ export default function QuizPage() {
       const passed = score >= passScore;
 
       setResult({ score, passed });
+      clearSavedProgress();
 
       await writeProgress(user.uid, {
         lo_id: key,
@@ -182,7 +219,7 @@ export default function QuizPage() {
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main className="mx-auto max-w-5xl px-4 py-6 pb-28 md:pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-sm text-slate-500 dark:text-slate-400">
@@ -254,17 +291,34 @@ export default function QuizPage() {
           ))}
         </div>
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Desktop inline footer */}
+        <div className="mt-6 hidden flex-col gap-3 sm:flex-row sm:items-center sm:justify-between md:flex">
           <div className="text-sm text-slate-600 dark:text-slate-300">
             Pass requirement: <span className="font-medium">{passPercent}%</span> (≥ {passScore}/{questions.length}).
           </div>
           <button
             onClick={onSubmit}
             disabled={submitting || Boolean(result)}
-            className="inline-flex items-center justify-center rounded-md bg-slate-900 px-5 py-3 text-sm font-medium text-white hover:opacity-95 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950"
+            className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
           >
             {submitting ? 'Saving…' : result ? 'Submitted' : 'Submit answers'}
           </button>
+        </div>
+
+        {/* Mobile sticky footer */}
+        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/90 p-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90 md:hidden">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              Pass ≥ {passScore}/{questions.length} ({passPercent}%)
+            </div>
+            <button
+              onClick={onSubmit}
+              disabled={submitting || Boolean(result)}
+              className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
+            >
+              {submitting ? 'Saving…' : result ? 'Submitted' : 'Submit answers'}
+            </button>
+          </div>
         </div>
       </main>
     </div>
