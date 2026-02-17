@@ -97,10 +97,10 @@ export default function DashboardPage() {
 
   if (!curriculum || !selected) {
     return (
-      <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+      <div className="min-h-screen">
         <Navbar />
         <div className="mx-auto flex max-w-7xl">
-          <aside className="hidden w-72 shrink-0 border-r border-slate-200/60 bg-white/80 backdrop-blur-lg dark:border-slate-800/60 dark:bg-slate-950/80 md:block lg:w-80">
+          <aside className="hidden w-72 shrink-0 border-r border-slate-200/60 bg-white/65 backdrop-blur-2xl dark:border-slate-800/60 dark:bg-slate-950/55 md:block lg:w-80">
             <div className="space-y-3 p-4">
               <SkeletonLoader className="h-5 w-40" />
               <SkeletonLoader className="h-3 w-56" />
@@ -142,9 +142,12 @@ export default function DashboardPage() {
     const k = loKey(selected.cocNumber, lo.lo_id);
     return Boolean(progressMap[k]?.passed);
   }).length;
+  const totalCocs = curriculum.length;
+  const unlockedCocs = Math.max(1, Math.min(currentCoc, totalCocs || 1));
+  const selectedProgress = totalLos > 0 ? percent(passedLos, totalLos) : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+    <div className="min-h-screen">
       <Navbar onMenu={() => setSidebarOpen(true)} />
       <div className="mx-auto flex max-w-7xl">
         <Sidebar
@@ -159,21 +162,41 @@ export default function DashboardPage() {
         <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6">
           {/* Welcome header */}
           <div className="mb-5 animate-fade-in sm:mb-6">
-            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100 sm:text-2xl">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 sm:text-3xl">
               Welcome back{profile?.displayName ? `, ${profile.displayName.split(' ')[0]}` : ''}!
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Continue your learning journey. You&apos;re on COC {currentCoc}.
+            <p className="mt-1.5 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+              Continue your learning journey with focused lessons and timed quizzes. You are currently on COC {currentCoc}.
             </p>
+          </div>
+
+          <div className="mb-4 grid gap-3 sm:grid-cols-3">
+            <div className="surface-card-soft p-4">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Unlocked COCs</div>
+              <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                {unlockedCocs}
+                <span className="ml-1 text-sm font-medium text-slate-400">/ {totalCocs || 1}</span>
+              </div>
+            </div>
+            <div className="surface-card-soft p-4">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Selected COC</div>
+              <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">COC {selected.cocNumber}</div>
+            </div>
+            <div className="surface-card-soft p-4 sm:col-span-1">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Selected Progress</div>
+              <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                {lockedSelected ? 'Locked' : `${selectedProgress}%`}
+              </div>
+            </div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
             {/* Right column on desktop, top on mobile */}
-            <div className="order-1 space-y-4 lg:order-2">
+            <div className="order-1 space-y-4 lg:order-2 xl:sticky xl:top-24 xl:self-start">
               {/* Progress Tracker Card */}
-              <div className="animate-fade-in rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-slate-900">
+              <div className="surface-card animate-fade-in p-5">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                   </div>
                   <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Overall Progress</div>
@@ -183,16 +206,16 @@ export default function DashboardPage() {
                 </div>
                 <div className="mt-3 flex items-center justify-between text-sm">
                   <span className="text-slate-500 dark:text-slate-400">Current COC</span>
-                  <span className="font-semibold text-indigo-600 dark:text-indigo-400">COC {currentCoc}</span>
+                  <span className="font-semibold text-sky-600 dark:text-sky-400">COC {currentCoc}</span>
                 </div>
               </div>
 
               {/* Selected COC progress */}
               {!lockedSelected && totalLos > 0 && (
-                <div className="animate-fade-in rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-slate-900">
+                <div className="surface-card animate-fade-in p-5">
                   <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">COC {selected.cocNumber} Progress</div>
                   <div className="mt-3">
-                    <ProgressBar value={percent(passedLos, totalLos)} label={`${passedLos} of ${totalLos} LOs passed`} />
+                    <ProgressBar value={selectedProgress} label={`${passedLos} of ${totalLos} LOs passed`} />
                   </div>
                 </div>
               )}
@@ -200,14 +223,14 @@ export default function DashboardPage() {
 
             {/* Left column - main content */}
             <div className="order-2 lg:order-1 lg:col-span-2">
-              <div className="animate-slide-up rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-slate-900 sm:p-6">
+              <div className="surface-card animate-slide-up p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+                    <div className="section-tag">
                       <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                       Selected Module
                     </div>
-                    <h2 className="mt-2 text-lg font-bold text-slate-800 dark:text-slate-100 sm:text-xl">
+                    <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
                       COC {selected.cocNumber}: {selected.data.title}
                     </h2>
                     <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
@@ -236,7 +259,7 @@ export default function DashboardPage() {
                       <div
                         key={lo.lo_id}
                         className={clsx(
-                          'group rounded-2xl border border-slate-200/60 bg-white p-4 transition-all hover:border-indigo-200 hover:shadow-md dark:border-slate-800/60 dark:bg-slate-800/50 dark:hover:border-indigo-800/50',
+                          'group surface-card-soft p-4 transition-all hover:border-sky-200 hover:shadow-md dark:hover:border-sky-900/40',
                           lockedSelected && 'pointer-events-none opacity-50'
                         )}
                         style={{ animationDelay: `${loIdx * 50}ms` }}
@@ -290,7 +313,7 @@ export default function DashboardPage() {
                               if (lockedSelected) e.preventDefault();
                             }}
                             className={clsx(
-                              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-500 dark:hover:bg-indigo-600',
+                              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-600',
                               lockedSelected && 'pointer-events-none opacity-60'
                             )}
                           >

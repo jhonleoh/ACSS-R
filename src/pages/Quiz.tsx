@@ -150,6 +150,8 @@ export default function QuizPage() {
   }
 
   const passScore = Math.ceil((passPercent / 100) * questions.length);
+  const answeredCount = answers.filter((a) => a !== null).length;
+  const completionPercent = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
   const onSubmit = async () => {
     if (!user || !profile) return;
@@ -218,16 +220,16 @@ export default function QuizPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+    <div className="min-h-screen">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 py-5 pb-28 sm:px-6 sm:py-6 md:pb-6">
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+            <div className="section-tag">
               COC {cocNumber}: {curriculum.title}
             </div>
-            <h1 className="mt-2 text-xl font-bold text-slate-800 dark:text-slate-100 sm:text-2xl">Assessment Quiz</h1>
+            <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:text-3xl">Assessment Quiz</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
               <span>{questions.length} questions</span>
               <span className="text-slate-300 dark:text-slate-600">•</span>
@@ -238,21 +240,38 @@ export default function QuizPage() {
           <div className="flex items-center gap-2">
             <Link
               to={`/coc/${cocNumber}/lo/${loId}`}
-              className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+              className="btn-soft"
             >
               ← Lesson
             </Link>
             <Link
               to="/dashboard"
-              className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+              className="btn-soft"
             >
               Dashboard
             </Link>
           </div>
         </div>
 
+        {!result ? (
+          <div className="surface-card-soft mt-4 p-4">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                Answered {answeredCount} of {questions.length}
+              </span>
+              <span className="font-semibold text-sky-700 dark:text-sky-300">{completionPercent}%</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700/70">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-300"
+                style={{ width: `${completionPercent}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
+
         {result ? (
-          <div className={`animate-slide-up mt-4 rounded-2xl border p-5 text-sm ${
+          <div className={`surface-card animate-slide-up mt-4 p-5 text-sm ${
             result.passed
               ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white shadow-sm dark:border-emerald-800/40 dark:from-emerald-950/30 dark:to-slate-900'
               : 'border-rose-200 bg-gradient-to-br from-rose-50 to-white shadow-sm dark:border-rose-800/40 dark:from-rose-950/30 dark:to-slate-900'
@@ -320,7 +339,7 @@ export default function QuizPage() {
           <button
             onClick={onSubmit}
             disabled={submitting || Boolean(result)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+            className="btn-primary px-6 py-3 disabled:opacity-60"
           >
             {submitting ? (
               <>
@@ -332,15 +351,15 @@ export default function QuizPage() {
         </div>
 
         {/* Mobile sticky footer */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200/60 bg-white/95 p-3 backdrop-blur-lg dark:border-slate-800/60 dark:bg-slate-950/95 md:hidden">
+        <div className="safe-bottom fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200/60 bg-white/95 p-3 backdrop-blur-lg dark:border-slate-800/60 dark:bg-slate-950/95 md:hidden">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              Pass ≥ {passScore}/{questions.length}
+              {answeredCount}/{questions.length} answered
             </div>
             <button
               onClick={onSubmit}
               disabled={submitting || Boolean(result)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+              className="btn-primary px-5 py-2.5 disabled:opacity-60"
             >
               {submitting ? 'Saving…' : result ? <><CheckIcon className="h-4 w-4" /> Submitted</> : 'Submit'}
             </button>

@@ -109,10 +109,10 @@ export default function AdminSeedPage({ embedded = false }: { embedded?: boolean
   };
 
   const content = (
-    <div className="rounded-2xl bg-white p-6 shadow-xl shadow-slate-200/60 dark:bg-slate-900 dark:shadow-slate-900/40">
+    <div className="surface-card p-6">
           <div className="text-xl font-bold text-slate-800 dark:text-slate-100">Admin Seeder</div>
           <div className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-            This tool writes <code className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-indigo-700 dark:bg-slate-800 dark:text-indigo-300">curriculum</code> and <code className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-indigo-700 dark:bg-slate-800 dark:text-indigo-300">quizzes</code> sample documents into Firestore.
+            This tool writes <code className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-sky-700 dark:bg-slate-800 dark:text-sky-300">curriculum</code> and <code className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-sky-700 dark:bg-slate-800 dark:text-sky-300">quizzes</code> sample documents into Firestore.
           </div>
 
           <div className="mt-4 rounded-xl bg-amber-50 p-3.5 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
@@ -123,7 +123,7 @@ export default function AdminSeedPage({ embedded = false }: { embedded?: boolean
           <button
             disabled={busy}
             onClick={seed}
-            className="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
+            className="btn-primary mt-5 w-full disabled:opacity-60"
           >
             {busy ? 'Seeding…' : 'Seed sample curriculum + quizzes'}
           </button>
@@ -147,7 +147,7 @@ export default function AdminSeedPage({ embedded = false }: { embedded?: boolean
   if (embedded) return content;
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+    <div className="min-h-screen">
       <Navbar />
       <main className="mx-auto max-w-3xl px-4 py-6">{content}</main>
     </div>

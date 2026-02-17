@@ -8,12 +8,12 @@ export default function ProgressBar({ value, label }: { value: number; label?: s
       {label ? (
         <div className="mb-2 flex items-center justify-between">
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
-          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">{v}%</span>
+          <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">{v}%</span>
         </div>
       ) : null}
-      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-700/70">
         <div
-          className="h-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-700 ease-out dark:from-indigo-400 dark:to-violet-400"
+          className="h-2.5 rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-700 ease-out dark:from-sky-400 dark:to-cyan-300"
           style={{ width: `${v}%` }}
           role="progressbar"
           aria-valuenow={v}

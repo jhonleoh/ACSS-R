@@ -17,14 +17,14 @@ export default function ToastList() {
             'bg-white/95 dark:bg-slate-900/95',
             t.type === 'success' && 'border border-emerald-200 shadow-emerald-100/40 dark:border-emerald-800/40 dark:shadow-emerald-900/20',
             t.type === 'error' && 'border border-rose-200 shadow-rose-100/40 dark:border-rose-800/40 dark:shadow-rose-900/20',
-            t.type === 'info' && 'border border-slate-200 shadow-slate-100/40 dark:border-slate-700/40 dark:shadow-slate-900/20'
+            t.type === 'info' && 'border border-sky-200 shadow-sky-100/40 dark:border-sky-700/40 dark:shadow-sky-950/30'
           )}
           aria-label="Dismiss notification"
         >
           <div className="flex items-start gap-2">
             {t.type === 'success' && <CheckIcon className="mt-0.5 h-4 w-4 text-emerald-500" />}
             {t.type === 'error' && <XIcon className="mt-0.5 h-4 w-4 text-rose-500" />}
-            {t.type === 'info' && <InfoIcon className="mt-0.5 h-4 w-4 text-indigo-500" />}
+            {t.type === 'info' && <InfoIcon className="mt-0.5 h-4 w-4 text-sky-500" />}
             <div className="flex-1">
               <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{t.message}</div>
               <div className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Tap to dismiss</div>

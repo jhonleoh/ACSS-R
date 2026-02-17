@@ -36,7 +36,7 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
       className={
         'shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-all ' +
         (active
-          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+          ? 'bg-white text-slate-900 shadow-sm ring-1 ring-sky-100 dark:bg-slate-700 dark:text-slate-100 dark:ring-sky-900/40'
           : 'text-slate-500 hover:text-slate-700 active:bg-white/50 dark:text-slate-400 dark:hover:text-slate-200 dark:active:bg-slate-700/50')
       }
     >
@@ -47,7 +47,7 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="animate-fade-in rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800/60 dark:bg-slate-900 sm:p-5">
+    <div className="surface-card animate-fade-in p-4 sm:p-5">
       <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</div>
       <div className="mt-3">{children}</div>
     </div>
@@ -305,17 +305,17 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
+    <div className="min-h-screen">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+            <div className="section-tag">
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               Admin Panel
             </div>
-            <h1 className="mt-2 text-xl font-bold text-slate-800 dark:text-slate-100 sm:text-2xl">Manage ACSS‑R</h1>
+            <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:text-3xl">Manage ACSS‑R</h1>
             <p className="mt-1 hidden text-xs text-slate-400 dark:text-slate-500 sm:block">
               Student accounts • Progress monitoring • Curriculum & quizzes • Settings
             </p>
@@ -341,7 +341,7 @@ export default function AdminPage() {
                 <button
                   onClick={loadOverviewStats}
                   disabled={overviewLoading}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                  className="btn-soft disabled:opacity-60"
                 >
                   <svg className={`h-3.5 w-3.5 ${overviewLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                   {overviewLoading ? 'Refreshing…' : 'Refresh stats'}
@@ -351,10 +351,10 @@ export default function AdminPage() {
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
                 <div className="rounded-2xl border border-slate-200/60 bg-gradient-to-br from-white to-slate-50 p-5 dark:border-slate-800/60 dark:from-slate-900 dark:to-slate-800">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                     </div>
-                    <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Total Students</div>
+                    <div className="text-sm font-medium text-sky-600 dark:text-sky-400">Total Students</div>
                   </div>
                   <div className="mt-3 text-3xl font-bold text-slate-800 dark:text-slate-100">{overviewLoading ? '…' : overviewStats.totalStudents}</div>
                   <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">Registered students</div>
@@ -362,10 +362,10 @@ export default function AdminPage() {
 
                 <div className="rounded-2xl border border-slate-200/60 bg-gradient-to-br from-white to-slate-50 p-5 dark:border-slate-800/60 dark:from-slate-900 dark:to-slate-800">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100 text-cyan-600 dark:bg-cyan-950/50 dark:text-cyan-400">
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
                     </div>
-                    <div className="text-sm font-medium text-violet-600 dark:text-violet-400">Active Learners</div>
+                    <div className="text-sm font-medium text-cyan-600 dark:text-cyan-400">Active Learners</div>
                   </div>
                   <div className="mt-3 text-3xl font-bold text-slate-800 dark:text-slate-100">{overviewLoading ? '…' : overviewStats.activeLearners}</div>
                   <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">Progressed past COC 1</div>
@@ -398,7 +398,7 @@ export default function AdminPage() {
           ) : null}
 
           {tab === 'curriculum' || tab === 'quizzes' ? (
-            <div className="rounded-xl bg-indigo-50/60 px-4 py-2.5 text-sm text-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-200">
+            <div className="rounded-xl bg-sky-50/60 px-4 py-2.5 text-sm text-sky-800 dark:bg-sky-950/30 dark:text-sky-200">
               Managing content for:{' '}
               <span className="font-semibold">{selectedContentCocId || 'Select a COC from the list'}</span>
             </div>
@@ -416,7 +416,7 @@ export default function AdminPage() {
                 <button
                   onClick={refreshUsers}
                   disabled={usersLoading}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                  className="btn-soft shrink-0 disabled:opacity-60"
                 >
                   <svg className={`h-3.5 w-3.5 ${usersLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                   {usersLoading ? 'Refreshing…' : 'Refresh'}
@@ -442,12 +442,12 @@ export default function AdminPage() {
                               <button
                                 className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
                                   isSelected
-                                    ? 'bg-indigo-50/70 dark:bg-indigo-950/30'
-                                    : 'hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'
+                                    ? 'bg-sky-50/70 dark:bg-sky-950/30'
+                                    : 'hover:bg-sky-50/50 dark:hover:bg-sky-950/20'
                                 }`}
                                 onClick={() => loadStudentProgress(u.uid)}
                               >
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-bold text-white">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-cyan-500 text-xs font-bold text-white">
                                   {initials}
                                 </div>
                                 <div className="min-w-0 flex-1">
@@ -495,7 +495,7 @@ export default function AdminPage() {
                           <button
                             disabled={studentBusy}
                             onClick={() => sendReset(selectedUser.profile.email)}
-                            className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                            className="btn-soft disabled:opacity-60"
                           >
                             Reset password
                           </button>
@@ -644,7 +644,7 @@ export default function AdminPage() {
                 <button
                   onClick={saveSettings}
                   disabled={settingsBusy}
-                  className="mt-4 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
+                  className="btn-primary mt-4 disabled:opacity-60"
                 >
                   {settingsBusy ? 'Saving…' : 'Save settings'}
                 </button>
