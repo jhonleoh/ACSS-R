@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 
 export default function LoginPage() {
-  const { user, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
+  const { user, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
   const { push } = useToast();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -51,6 +51,22 @@ export default function LoginPage() {
       navigate(redirectTo, { replace: true });
     } catch (err: any) {
       push(err?.message ?? 'Google sign-in failed.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgot = async () => {
+    if (!email) {
+      push('Enter your email first, then tap "Forgot password?".', 'info');
+      return;
+    }
+    setBusy(true);
+    try {
+      await resetPassword(email);
+      push('Password reset email sent (check inbox/spam).', 'success');
+    } catch (err: any) {
+      push(err?.message ?? 'Could not send reset email.', 'error');
     } finally {
       setBusy(false);
     }
@@ -128,12 +144,14 @@ export default function LoginPage() {
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Password</span>
               {mode === 'login' ? (
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+                <button
+                  type="button"
+                  onClick={forgot}
+                  disabled={busy}
+                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-60 dark:text-indigo-400 dark:hover:text-indigo-300"
                 >
                   Forgot password?
-                </Link>
+                </button>
               ) : null}
             </div>
             <input
