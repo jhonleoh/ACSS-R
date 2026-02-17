@@ -96,16 +96,16 @@ export default function DashboardPage() {
 
   if (!curriculum || !selected) {
     return (
-      <div className="min-h-screen">
+      <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
         <Navbar />
         <div className="mx-auto flex max-w-7xl">
-          <aside className="hidden w-80 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 md:block">
+          <aside className="hidden w-80 shrink-0 bg-white/80 backdrop-blur-md shadow-sm shadow-slate-200/60 dark:bg-slate-950/80 dark:shadow-slate-900/40 md:block">
             <div className="space-y-3 p-4">
               <SkeletonLoader className="h-5 w-40" />
               <SkeletonLoader className="h-3 w-56" />
               <div className="mt-2 space-y-2">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <SkeletonLoader key={i} className="h-14 w-full rounded-md" />
+                  <SkeletonLoader key={i} className="h-14 w-full rounded-2xl" />
                 ))}
               </div>
             </div>
@@ -136,7 +136,7 @@ export default function DashboardPage() {
   const lockedSelected = selected.cocNumber > currentCoc;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
       <Navbar onMenu={() => setSidebarOpen(true)} />
       <div className="mx-auto flex max-w-7xl">
         <Sidebar
@@ -151,12 +151,12 @@ export default function DashboardPage() {
         <main className="flex-1 px-4 py-6">
           <div className="grid gap-4 md:grid-cols-3">
             <div className="md:col-span-2">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-                <div className="text-sm text-slate-500 dark:text-slate-400">Selected module</div>
-                <div className="mt-1 text-xl font-semibold">
+              <div className="rounded-2xl bg-white p-5 shadow-xl shadow-slate-200/60 dark:bg-slate-900 dark:shadow-slate-900/40">
+                <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Selected module</div>
+                <div className="mt-1 text-xl font-bold text-slate-800 dark:text-slate-100">
                   COC {selected.cocNumber}: {selected.data.title}
                 </div>
-                <div className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                <div className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                   Choose a Learning Outcome below. Assessments are 20 items each.
                 </div>
 
@@ -177,13 +177,12 @@ export default function DashboardPage() {
                       <div
                         key={lo.lo_id}
                         className={clsx(
-                          'rounded-xl border p-4',
-                          'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950',
+                          'rounded-2xl bg-white p-4 shadow-lg shadow-slate-200/50 transition-shadow hover:shadow-xl dark:bg-slate-900 dark:shadow-slate-900/30',
                           lockedSelected && 'opacity-50'
                         )}
                       >
-                        <div className="text-sm font-semibold">{lo.title}</div>
-                        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{key}</div>
+                        <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{lo.title}</div>
+                        <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">{key}</div>
 
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           {passed ? (
@@ -209,8 +208,8 @@ export default function DashboardPage() {
                               if (lockedSelected) e.preventDefault();
                             }}
                             className={clsx(
-                              'inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm',
-                              'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900',
+                              'inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm font-medium transition-colors',
+                              'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
                               lockedSelected && 'pointer-events-none'
                             )}
                           >
@@ -222,7 +221,7 @@ export default function DashboardPage() {
                               if (lockedSelected) e.preventDefault();
                             }}
                             className={clsx(
-                              'inline-flex items-center justify-center rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-95 dark:bg-slate-100 dark:text-slate-950',
+                              'inline-flex items-center justify-center rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-md shadow-indigo-500/25 transition-all hover:bg-indigo-700 hover:shadow-lg dark:bg-indigo-500 dark:hover:bg-indigo-600',
                               lockedSelected && 'pointer-events-none opacity-60'
                             )}
                           >
@@ -237,13 +236,13 @@ export default function DashboardPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-                <div className="text-sm font-semibold">Progress Tracker</div>
+              <div className="rounded-2xl bg-white p-5 shadow-xl shadow-slate-200/60 dark:bg-slate-900 dark:shadow-slate-900/40">
+                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Progress Tracker</div>
                 <div className="mt-3">
                   <ProgressBar value={cocCompletionPercent} label="COCs completed" />
                 </div>
-                <div className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                  Current unlocked COC: <span className="font-medium">COC {currentCoc}</span>
+                <div className="mt-3 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                  Current unlocked COC: <span className="font-semibold text-indigo-600 dark:text-indigo-400">COC {currentCoc}</span>
                 </div>
               </div>
             </div>

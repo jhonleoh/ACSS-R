@@ -2,6 +2,60 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Modern SaaS base */
+@layer base {
+  body {
+    @apply bg-slate-50/50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
+  }
+}
+
+/* Prose styling for learning/markdown content – serif font, relaxed spacing */
+@layer components {
+  .prose-learning {
+    @apply leading-relaxed text-slate-700 dark:text-slate-300;
+    font-family: 'Georgia', 'Times New Roman', serif;
+  }
+  .prose-learning h1,
+  .prose-learning h2,
+  .prose-learning h3,
+  .prose-learning h4 {
+    font-family: system-ui, -apple-system, sans-serif;
+    @apply font-bold text-slate-900 dark:text-slate-100;
+  }
+  .prose-learning h1 { @apply text-2xl mt-8 mb-4; }
+  .prose-learning h2 { @apply text-xl mt-6 mb-3; }
+  .prose-learning h3 { @apply text-lg mt-5 mb-2; }
+  .prose-learning p  { @apply my-4; }
+  .prose-learning ul,
+  .prose-learning ol { @apply my-4 pl-6; }
+  .prose-learning li { @apply my-1; }
+  .prose-learning code {
+    @apply rounded-md bg-slate-100 px-1.5 py-0.5 text-sm font-mono text-indigo-700 dark:bg-slate-800 dark:text-indigo-300;
+    font-family: ui-monospace, monospace;
+  }
+  .prose-learning pre {
+    @apply my-4 overflow-x-auto rounded-xl bg-slate-900 p-4 text-sm text-slate-100;
+  }
+  .prose-learning pre code {
+    @apply bg-transparent p-0 text-inherit;
+  }
+  .prose-learning blockquote {
+    @apply my-4 border-l-4 border-indigo-300 pl-4 italic text-slate-500 dark:border-indigo-700 dark:text-slate-400;
+  }
+  .prose-learning a {
+    @apply font-medium text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-700 dark:text-indigo-400 dark:decoration-indigo-700 dark:hover:text-indigo-300;
+  }
+  .prose-learning table {
+    @apply my-4 w-full text-sm;
+  }
+  .prose-learning th {
+    @apply border-b border-slate-200 px-3 py-2 text-left font-semibold dark:border-slate-700;
+  }
+  .prose-learning td {
+    @apply border-b border-slate-100 px-3 py-2 dark:border-slate-800;
+  }
+}
+
 /* Improve default focus visibility */
 :focus-visible {
   outline: 2px solid currentColor;
