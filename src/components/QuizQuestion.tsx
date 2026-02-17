@@ -25,13 +25,15 @@ export default function QuizQuestionCard({
   const isReview = Boolean(feedback);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-      <div className="flex items-start justify-between gap-3">
-        <div className="text-sm font-semibold">Q{index + 1}</div>
-        <div className="text-sm text-slate-700 dark:text-slate-200">{question.q_text}</div>
+    <div className="rounded-2xl bg-white p-5 shadow-lg shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-900/30">
+      <div className="flex items-start gap-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-xs font-bold text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+          {index + 1}
+        </span>
+        <div className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">{question.q_text}</div>
       </div>
 
-      <div className="mt-3 grid gap-2">
+      <div className="mt-4 grid gap-2">
         {question.options.map((opt, i) => {
           const selected = value === i;
           const userSelected = feedback?.userIndex === i;
@@ -45,20 +47,20 @@ export default function QuizQuestionCard({
               disabled={disabled || isReview}
               onClick={() => onChange(i)}
               className={clsx(
-                'w-full rounded-lg border px-3 py-3 text-left text-sm transition',
-                'border-slate-200 dark:border-slate-800',
-                !isReview && 'hover:bg-slate-50 dark:hover:bg-slate-900',
-                !isReview && selected && 'bg-slate-100 dark:bg-slate-900',
-                correct && 'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30',
-                wrongSelection && 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30'
+                'w-full rounded-xl px-4 py-3 text-left text-sm transition-all',
+                !isReview && !selected && 'bg-slate-50 hover:bg-indigo-50/60 hover:shadow-sm dark:bg-slate-800/50 dark:hover:bg-indigo-950/20',
+                !isReview && selected && 'bg-indigo-50 ring-2 ring-indigo-500 dark:bg-indigo-950/30 dark:ring-indigo-400',
+                correct && 'bg-emerald-50 ring-2 ring-emerald-500 dark:bg-emerald-950/30 dark:ring-emerald-400',
+                wrongSelection && 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/30 dark:ring-rose-400'
               )}
             >
               <span
                 className={clsx(
-                  'mr-2 inline-flex h-6 w-6 items-center justify-center rounded-md border text-xs',
-                  'border-slate-300 dark:border-slate-700',
-                  correct && 'border-emerald-500 text-emerald-700 dark:border-emerald-500 dark:text-emerald-300',
-                  wrongSelection && 'border-rose-500 text-rose-700 dark:border-rose-500 dark:text-rose-300'
+                  'mr-2.5 inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-semibold',
+                  !isReview && !selected && 'bg-slate-200/70 text-slate-500 dark:bg-slate-700 dark:text-slate-400',
+                  !isReview && selected && 'bg-indigo-500 text-white dark:bg-indigo-500',
+                  correct && 'bg-emerald-500 text-white',
+                  wrongSelection && 'bg-rose-400 text-white'
                 )}
               >
                 {String.fromCharCode(65 + i)}
@@ -66,10 +68,10 @@ export default function QuizQuestionCard({
               {opt}
 
               {isReview && userSelected ? (
-                <span className="ml-2 text-xs font-medium text-slate-600 dark:text-slate-300">Your answer</span>
+                <span className="ml-2 text-xs font-medium text-slate-500 dark:text-slate-400">Your answer</span>
               ) : null}
               {isReview && correct ? (
-                <span className="ml-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">Correct</span>
+                <span className="ml-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">✓ Correct</span>
               ) : null}
             </button>
           );

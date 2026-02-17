@@ -27,8 +27,8 @@ export default function Sidebar({
   const content = (
     <nav className="flex h-full flex-col">
       <div className="px-4 py-4">
-        <div className="text-sm font-semibold">Competency Modules (COCs)</div>
-        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Competency Modules</div>
+        <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
           Locked modules require previous COC completion.
         </div>
       </div>
@@ -48,17 +48,17 @@ export default function Sidebar({
                   }}
                   disabled={locked}
                   className={clsx(
-                    'flex w-full items-center justify-between gap-2 rounded-md px-3 py-3 text-left text-sm',
-                    selected && 'bg-slate-100 dark:bg-slate-900',
-                    !selected && 'hover:bg-slate-50 dark:hover:bg-slate-900/60',
-                    locked && 'opacity-50'
+                    'flex w-full items-center justify-between gap-2 rounded-xl px-3 py-3 text-left text-sm transition-colors',
+                    selected && 'bg-indigo-50/70 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300',
+                    !selected && !locked && 'text-slate-700 hover:bg-indigo-50/50 dark:text-slate-300 dark:hover:bg-indigo-950/20',
+                    locked && 'opacity-40'
                   )}
                 >
                   <div className="min-w-0">
                     <div className="truncate font-medium">COC {it.cocNumber}</div>
-                    <div className="truncate text-xs text-slate-500 dark:text-slate-400">{it.data.title}</div>
+                    <div className="truncate text-xs text-slate-400 dark:text-slate-500">{it.data.title}</div>
                   </div>
-                  {locked ? <LockIcon className="h-4 w-4 shrink-0" /> : null}
+                  {locked ? <LockIcon className="h-4 w-4 shrink-0 text-slate-400" /> : null}
                 </button>
               </li>
             );
@@ -66,7 +66,7 @@ export default function Sidebar({
         </ul>
       </div>
 
-      <div className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+      <div className="px-4 py-3 text-xs text-slate-400 dark:text-slate-500">
         Tip: Videos are streamed from YouTube to keep costs at zero.
       </div>
     </nav>
@@ -75,7 +75,7 @@ export default function Sidebar({
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden w-80 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 md:block">
+      <aside className="hidden w-80 shrink-0 bg-white/80 shadow-sm shadow-slate-200/60 backdrop-blur-md dark:bg-slate-950/80 dark:shadow-slate-900/40 md:block">
         {content}
       </aside>
 
@@ -96,16 +96,16 @@ export default function Sidebar({
 
         <div
           className={clsx(
-            'absolute left-0 top-0 h-full w-[min(88vw,320px)] border-r border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-slate-950',
+            'absolute left-0 top-0 h-full w-[min(88vw,320px)] bg-white/95 shadow-2xl shadow-slate-200/60 backdrop-blur-md dark:bg-slate-950/95 dark:shadow-slate-900/40',
             'transition-all duration-300 ease-in-out',
             open ? 'translate-x-0' : '-translate-x-full'
           )}
         >
           <div className="flex items-center justify-between px-4 py-3">
-            <div className="text-sm font-semibold">Navigation</div>
+            <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Navigation</div>
             <button
               onClick={onClose}
-              className="rounded-md px-2 py-1 text-sm hover:bg-slate-100 dark:hover:bg-slate-900"
+              className="rounded-xl px-2 py-1 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300"
             >
               Close
             </button>

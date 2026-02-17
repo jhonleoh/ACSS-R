@@ -217,16 +217,16 @@ export default function QuizPage() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 py-6 pb-28 md:pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-sm text-slate-500 dark:text-slate-400">
+            <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
               COC {cocNumber}: {curriculum.title}
             </div>
-            <div className="mt-1 text-2xl font-semibold">Assessment Quiz</div>
-            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-100">Assessment Quiz</div>
+            <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
               {key} • {questions.length} items • Pass ≥ {passScore} ({passPercent}%)
             </div>
           </div>
@@ -234,13 +234,13 @@ export default function QuizPage() {
           <div className="flex items-center gap-2">
             <Link
               to={`/coc/${cocNumber}/lo/${loId}`}
-              className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+              className="rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-white hover:text-slate-700 hover:shadow-sm dark:hover:bg-slate-800 dark:hover:text-slate-300"
             >
               Back to lesson
             </Link>
             <Link
               to="/dashboard"
-              className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+              className="rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-white hover:text-slate-700 hover:shadow-sm dark:hover:bg-slate-800 dark:hover:text-slate-300"
             >
               Dashboard
             </Link>
@@ -248,17 +248,21 @@ export default function QuizPage() {
         </div>
 
         {result ? (
-          <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-950">
-            <div className="font-semibold">Result</div>
-            <div className="mt-1">
-              Score: <span className="font-medium">{result.score}/{questions.length}</span> —{' '}
+          <div className={`mt-4 rounded-2xl p-5 text-sm shadow-xl ${
+            result.passed
+              ? 'bg-gradient-to-br from-emerald-50 to-white shadow-emerald-200/40 dark:from-emerald-950/30 dark:to-slate-900 dark:shadow-emerald-900/20'
+              : 'bg-gradient-to-br from-rose-50 to-white shadow-rose-200/40 dark:from-rose-950/30 dark:to-slate-900 dark:shadow-rose-900/20'
+          }`}>
+            <div className="font-bold text-slate-800 dark:text-slate-100">Result</div>
+            <div className="mt-1 text-slate-600 dark:text-slate-300">
+              Score: <span className="font-semibold">{result.score}/{questions.length}</span> —{' '}
               {result.passed ? (
-                <span className="font-medium text-emerald-700 dark:text-emerald-300">Passed</span>
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">Passed</span>
               ) : (
-                <span className="font-medium text-rose-700 dark:text-rose-300">Not passed</span>
+                <span className="font-semibold text-rose-600 dark:text-rose-400">Not passed</span>
               )}
             </div>
-            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-2 text-xs text-slate-400 dark:text-slate-500">
               Review mode is enabled below: your answer is marked, and correct answers are highlighted.
             </div>
           </div>
@@ -306,7 +310,7 @@ export default function QuizPage() {
         </div>
 
         {/* Mobile sticky footer */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/90 p-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90 md:hidden">
+        <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/90 p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md dark:bg-slate-950/90 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.3)] md:hidden">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               Pass ≥ {passScore}/{questions.length} ({passPercent}%)
