@@ -34,10 +34,10 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
     <button
       onClick={onClick}
       className={
-        'rounded-md px-3 py-2 text-sm font-medium ' +
+        'rounded-lg px-3 py-2 text-sm font-medium transition-all ' +
         (active
-          ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
-          : 'border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900')
+          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
+          : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200')
       }
     >
       {children}
@@ -47,8 +47,8 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-      <div className="text-sm font-semibold">{title}</div>
+    <div className="rounded-2xl bg-white p-5 shadow-xl shadow-slate-200/60 dark:bg-slate-900 dark:shadow-slate-900/40">
+      <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</div>
       <div className="mt-3">{children}</div>
     </div>
   );
@@ -305,19 +305,19 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="text-sm text-slate-500 dark:text-slate-400">Admin</div>
-            <div className="mt-1 text-2xl font-semibold">Manage ACSS‑R</div>
-            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Admin</div>
+            <div className="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-100">Manage ACSS‑R</div>
+            <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
               Student accounts • Progress monitoring • Curriculum & quizzes • Passing score • Manual locks/unlocks
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
             <TabButton active={tab === 'overview'} onClick={() => setTab('overview')}>Overview</TabButton>
             <TabButton active={tab === 'students'} onClick={() => setTab('students')}>Students</TabButton>
             <TabButton active={tab === 'curriculum'} onClick={() => setTab('curriculum')}>Curriculum</TabButton>
@@ -334,45 +334,63 @@ export default function AdminPage() {
                 <button
                   onClick={loadOverviewStats}
                   disabled={overviewLoading}
-                  className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-60 dark:border-slate-800 dark:hover:bg-slate-900"
+                  className="rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-white hover:text-slate-700 hover:shadow-sm disabled:opacity-60 dark:hover:bg-slate-800 dark:hover:text-slate-300"
                 >
                   {overviewLoading ? 'Refreshing…' : 'Refresh stats'}
                 </button>
               </div>
 
               <div className="grid gap-4 md:grid-cols-3">
-                <Card title="Total Students">
-                  <div className="text-3xl font-semibold">{overviewLoading ? '…' : overviewStats.totalStudents}</div>
-                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Users with role = student</div>
-                </Card>
+                <div className="rounded-2xl bg-gradient-to-br from-white to-slate-50 p-5 shadow-md dark:from-slate-900 dark:to-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    </div>
+                    <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Total Students</div>
+                  </div>
+                  <div className="mt-3 text-3xl font-bold text-slate-800 dark:text-slate-100">{overviewLoading ? '…' : overviewStats.totalStudents}</div>
+                  <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">Users with role = student</div>
+                </div>
 
-                <Card title="Active Learners">
-                  <div className="text-3xl font-semibold">{overviewLoading ? '…' : overviewStats.activeLearners}</div>
-                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Students with current_coc {'>'} 1</div>
-                </Card>
+                <div className="rounded-2xl bg-gradient-to-br from-white to-slate-50 p-5 shadow-md dark:from-slate-900 dark:to-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400">
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                    </div>
+                    <div className="text-sm font-medium text-violet-600 dark:text-violet-400">Active Learners</div>
+                  </div>
+                  <div className="mt-3 text-3xl font-bold text-slate-800 dark:text-slate-100">{overviewLoading ? '…' : overviewStats.activeLearners}</div>
+                  <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">Students with current_coc {'>'} 1</div>
+                </div>
 
-                <Card title="Global Pass Rate">
-                  <div className="text-3xl font-semibold">
+                <div className="rounded-2xl bg-gradient-to-br from-white to-slate-50 p-5 shadow-md dark:from-slate-900 dark:to-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <div className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Global Pass Rate</div>
+                  </div>
+                  <div className="mt-3 text-3xl font-bold text-slate-800 dark:text-slate-100">
                     {overviewLoading ? '…' : `${overviewStats.passRate.toFixed(1)}%`}
                   </div>
-                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
                     Based on {overviewStats.totalProgressDocs} progress record(s)
                   </div>
                   {overviewStats.hardestLoId ? (
-                    <div className="mt-3 rounded-md border border-slate-200 p-2 text-xs dark:border-slate-800">
-                      Hardest module: <span className="font-mono">{overviewStats.hardestLoId}</span>{' '}
+                    <div className="mt-3 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                      Hardest module: <span className="font-mono font-medium">{overviewStats.hardestLoId}</span>{' '}
                       ({(overviewStats.hardestLoPassRate ?? 0).toFixed(1)}% pass)
                     </div>
                   ) : (
-                    <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">Hardest module: not enough data yet.</div>
+                    <div className="mt-3 text-xs text-slate-400 dark:text-slate-500">Hardest module: not enough data yet.</div>
                   )}
-                </Card>
+                </div>
               </div>
             </>
           ) : null}
 
           {tab === 'curriculum' || tab === 'quizzes' ? (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-xl bg-indigo-50/60 px-4 py-2.5 text-sm text-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-200">
               Managing content for:{' '}
               <span className="font-semibold">{selectedContentCocId || 'Select a COC from the list'}</span>
             </div>
@@ -385,50 +403,66 @@ export default function AdminPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by name/email/uid…"
-                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300 dark:border-slate-800 dark:bg-slate-950 dark:focus:ring-slate-700 sm:max-w-md"
+                  className="w-full rounded-xl border-0 bg-slate-100 px-4 py-2.5 text-sm outline-none ring-1 ring-slate-200/60 transition-shadow focus:bg-white focus:ring-2 focus:ring-indigo-400 dark:bg-slate-800 dark:ring-slate-700/60 dark:focus:bg-slate-900 dark:focus:ring-indigo-500 sm:max-w-md"
                 />
                 <button
                   onClick={refreshUsers}
                   disabled={usersLoading}
-                  className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-60 dark:border-slate-800 dark:hover:bg-slate-900"
+                  className="rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-white hover:text-slate-700 hover:shadow-sm disabled:opacity-60 dark:hover:bg-slate-800 dark:hover:text-slate-300"
                 >
                   {usersLoading ? 'Refreshing…' : 'Refresh'}
                 </button>
               </div>
 
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800">
+                <div className="rounded-2xl bg-white shadow-lg shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-900/30">
                   <div className="max-h-[420px] overflow-auto">
                     {usersLoading ? (
                       <div className="p-4 text-sm text-slate-500">Loading…</div>
                     ) : (
-                      <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-                        {filteredUsers.map((u) => (
-                          <li key={u.uid} className="p-3">
-                            <button
-                              className="w-full text-left"
-                              onClick={() => loadStudentProgress(u.uid)}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <div>
-                                  <div className="text-sm font-medium">
+                      <ul>
+                        {filteredUsers.map((u) => {
+                          const initials = (u.profile.displayName || u.profile.email || '?')
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((w) => w[0]?.toUpperCase() ?? '')
+                            .join('');
+                          const isSelected = selectedUid === u.uid;
+                          return (
+                            <li key={u.uid}>
+                              <button
+                                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
+                                  isSelected
+                                    ? 'bg-indigo-50/70 dark:bg-indigo-950/30'
+                                    : 'hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20'
+                                }`}
+                                onClick={() => loadStudentProgress(u.uid)}
+                              >
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-bold text-white">
+                                  {initials}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">
                                     {u.profile.displayName || '(No name)'}
                                   </div>
-                                  <div className="text-xs text-slate-500 dark:text-slate-400">{u.profile.email}</div>
-                                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">uid: {u.uid}</div>
+                                  <div className="truncate text-xs text-slate-400 dark:text-slate-500">{u.profile.email}</div>
                                 </div>
-                                <div className="text-right text-xs">
-                                  <div className="rounded-full border border-slate-200 px-2 py-1 text-[11px] dark:border-slate-800">
+                                <div className="shrink-0 text-right text-xs">
+                                  <div className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                                    u.profile.role === 'admin'
+                                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                  }`}>
                                     {u.profile.role}
                                   </div>
-                                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                    current_coc: {u.profile.current_coc ?? 1}
+                                  <div className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                                    COC {u.profile.current_coc ?? 1}
                                   </div>
                                 </div>
-                              </div>
-                            </button>
-                          </li>
-                        ))}
+                              </button>
+                            </li>
+                          );
+                        })}
                         {filteredUsers.length === 0 ? (
                           <li className="p-4 text-sm text-slate-500">No users found.</li>
                         ) : null}
@@ -437,7 +471,7 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                <div className="rounded-2xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-900/30">
                   {!selectedUser ? (
                     <div className="text-sm text-slate-500">Select a student to view details.</div>
                   ) : (
@@ -452,14 +486,14 @@ export default function AdminPage() {
                           <button
                             disabled={studentBusy}
                             onClick={() => sendReset(selectedUser.profile.email)}
-                            className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-60 dark:border-slate-800 dark:hover:bg-slate-900"
+                            className="rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-60 dark:hover:bg-slate-800 dark:hover:text-slate-300"
                           >
                             Reset password
                           </button>
                           <button
                             disabled={studentBusy}
                             onClick={() => resetAllProgress(selectedUser.uid)}
-                            className="rounded-md border border-rose-200 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/40 dark:text-rose-200 dark:hover:bg-rose-950/30"
+                            className="rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60 dark:text-rose-400 dark:hover:bg-rose-950/30"
                           >
                             Clear progress
                           </button>
@@ -502,9 +536,9 @@ export default function AdminPage() {
                         ) : selectedProgress.length === 0 ? (
                           <div className="mt-2 text-sm text-slate-500">No progress yet.</div>
                         ) : (
-                          <div className="mt-2 max-h-[240px] overflow-auto rounded-lg border border-slate-200 dark:border-slate-800">
+                          <div className="mt-2 max-h-[240px] overflow-auto rounded-xl bg-slate-50 dark:bg-slate-800/50">
                             <table className="w-full text-left text-sm">
-                              <thead className="sticky top-0 bg-white text-xs text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+                              <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
                                 <tr>
                                   <th className="px-3 py-2">LO</th>
                                   <th className="px-3 py-2">Score</th>
@@ -574,7 +608,7 @@ export default function AdminPage() {
                 <button
                   onClick={saveSettings}
                   disabled={settingsBusy}
-                  className="mt-4 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:opacity-95 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950"
+                  className="mt-4 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
                 >
                   {settingsBusy ? 'Saving…' : 'Save settings'}
                 </button>
