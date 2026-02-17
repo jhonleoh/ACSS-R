@@ -8,6 +8,15 @@ export type UserProfile = {
   role: UserRole;
   current_coc: number;
   theme: ThemeMode;
+  /** Optional admin override: manually unlock up to this COC (effective unlock is max(current_coc, manual_unlock_coc)). */
+  manual_unlock_coc?: number;
+  /** Optional admin override: manually lock down to this COC (effective unlock is min(effective, manual_lock_coc)). */
+  manual_lock_coc?: number;
+};
+
+export type AppSettings = {
+  /** Passing percentage for quizzes (e.g., 75–80). */
+  passing_percent: number;
 };
 
 export type LearningOutcome = {

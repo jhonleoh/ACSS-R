@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import {
   getCurriculumDoc,
+  getAppSettings,
   getProgress,
   getQuizDoc,
   updateUserCurrentCoc,
@@ -14,8 +15,6 @@ import {
 } from '../lib/firestore';
 import type { CurriculumDoc, QuizDoc } from '../lib/types';
 import { loKey } from '../lib/utils';
-
-const PASS_PERCENT = 75;
 
 export default function QuizPage() {
   const { cocNumber: cocNumberRaw, loId } = useParams();
@@ -27,6 +26,7 @@ export default function QuizPage() {
 
   const [quiz, setQuiz] = useState<QuizDoc | null>(null);
   const [curriculum, setCurriculum] = useState<CurriculumDoc | null>(null);
+  const [passPercent, setPassPercent] = useState<number>(75);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ score: number; passed: boolean } | null>(null);
@@ -47,6 +47,7 @@ export default function QuizPage() {
         }
 
         const [quizDoc, cocDoc] = await Promise.all([getQuizDoc(cocNumber, loId), getCurriculumDoc(cocNumber)]);
+        const settings = await getAppSettings();
         if (cancelled) return;
 
         if (!quizDoc || !Array.isArray(quizDoc.questions) || quizDoc.questions.length === 0) {
@@ -60,6 +61,7 @@ export default function QuizPage() {
 
         setQuiz(quizDoc);
         setCurriculum(cocDoc);
+        setPassPercent(settings.passing_percent ?? 75);
         setAnswers(new Array(quizDoc.questions.length).fill(null));
       } catch {
         push('Could not load quiz.', 'error');
@@ -82,7 +84,7 @@ export default function QuizPage() {
     );
   }
 
-  const passScore = Math.ceil((PASS_PERCENT / 100) * quiz.questions.length);
+  const passScore = Math.ceil((passPercent / 100) * quiz.questions.length);
 
   const onSubmit = async () => {
     if (!user || !profile) return;
@@ -150,7 +152,7 @@ export default function QuizPage() {
               COC {cocNumber}: {curriculum.title}
             </div>
             <div className="mt-1 text-2xl font-semibold">Assessment Quiz</div>
-            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{key} • 20 items • Pass ≥ {passScore}</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{key} • 20 items • Pass ≥ {passScore} ({passPercent}%)</div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -207,7 +209,7 @@ export default function QuizPage() {
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-slate-600 dark:text-slate-300">
-            Pass requirement: <span className="font-medium">{PASS_PERCENT}%</span> (≥ {passScore}/{quiz.questions.length}).
+            Pass requirement: <span className="font-medium">{passPercent}%</span> (≥ {passScore}/{quiz.questions.length}).
           </div>
           <button
             onClick={onSubmit}

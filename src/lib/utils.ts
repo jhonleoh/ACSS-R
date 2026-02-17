@@ -36,3 +36,10 @@ export function adminEmailList(): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
+
+export function effectiveUnlockedCoc(profile: { current_coc: number; manual_unlock_coc?: number; manual_lock_coc?: number }) {
+  const base = Number.isFinite(profile.current_coc) ? profile.current_coc : 1;
+  const unlocked = Math.max(base, Number.isFinite(profile.manual_unlock_coc as number) ? (profile.manual_unlock_coc as number) : 1);
+  const lockedCap = Number.isFinite(profile.manual_lock_coc as number) ? (profile.manual_lock_coc as number) : Number.POSITIVE_INFINITY;
+  return Math.max(1, Math.min(unlocked, lockedCap));
+}

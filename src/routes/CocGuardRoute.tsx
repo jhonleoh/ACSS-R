@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, Outlet, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { effectiveUnlockedCoc } from '../lib/utils';
 
 export default function CocGuardRoute() {
   const { profile, loading } = useAuth();
@@ -12,7 +13,9 @@ export default function CocGuardRoute() {
   if (loading) return <LoadingSpinner label="Loading profile…" />;
   if (!profile) return <Navigate to="/login" replace />;
 
-  if (Number.isFinite(cocNumber) && cocNumber > profile.current_coc) {
+  const unlocked = effectiveUnlockedCoc(profile);
+
+  if (Number.isFinite(cocNumber) && cocNumber > unlocked) {
     return <Navigate to="/dashboard" replace />;
   }
 

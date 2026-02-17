@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { getAllCurriculumDocs, getAllProgress } from '../lib/firestore';
 import type { ProgressDoc } from '../lib/types';
-import { loKey, percent, safeNumber } from '../lib/utils';
+import { loKey, percent, safeNumber, effectiveUnlockedCoc } from '../lib/utils';
 import clsx from 'clsx';
 
 export default function DashboardPage() {
@@ -23,9 +23,10 @@ export default function DashboardPage() {
   useEffect(() => {
     // Keep selected coc aligned with user progress
     if (profile?.current_coc) {
-      setSelectedCoc((prev) => Math.min(Math.max(prev, 1), profile.current_coc));
+      const eff = effectiveUnlockedCoc(profile);
+      setSelectedCoc((prev) => Math.min(Math.max(prev, 1), eff));
     }
-  }, [profile?.current_coc]);
+  }, [profile?.current_coc, profile?.manual_unlock_coc, profile?.manual_lock_coc]);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,7 +44,7 @@ export default function DashboardPage() {
 
         // Default selected COC: user's current_coc (if exists), else first.
         if (profile?.current_coc) {
-          setSelectedCoc(profile.current_coc);
+          setSelectedCoc(effectiveUnlockedCoc(profile));
         } else if (items.length > 0) {
           setSelectedCoc(items[0]!.cocNumber);
         }
@@ -80,7 +81,7 @@ export default function DashboardPage() {
     };
   }, [user]);
 
-  const currentCoc = profile?.current_coc ?? 1;
+  const currentCoc = profile ? effectiveUnlockedCoc(profile) : 1;
 
   const selected = useMemo(() => {
     const items = curriculum ?? [];
@@ -214,28 +215,6 @@ export default function DashboardPage() {
                 <div className="mt-3 text-sm text-slate-600 dark:text-slate-300">
                   Current unlocked COC: <span className="font-medium">COC {currentCoc}</span>
                 </div>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-                <div className="text-sm font-semibold">Cost-Saving Mode</div>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
-                  <li>Static assets served via Cloudflare Pages CDN (unlimited bandwidth).</li>
-                  <li>Videos streamed via YouTube embeds (no Firebase Storage).</li>
-                  <li>Images should be Imgur/Drive links stored as URLs in Firestore.</li>
-                </ul>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-                <div className="text-sm font-semibold">Need admin tools?</div>
-                <div className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                  If you are an admin, you can seed sample curriculum and quizzes.
-                </div>
-                <Link
-                  to="/admin/seed"
-                  className="mt-3 inline-flex w-full items-center justify-center rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
-                >
-                  Open Admin Seeder
-                </Link>
               </div>
             </div>
           </div>

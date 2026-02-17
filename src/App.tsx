@@ -8,7 +8,7 @@ import NotFoundPage from './pages/NotFound';
 import ProtectedRoute from './routes/ProtectedRoute';
 import CocGuardRoute from './routes/CocGuardRoute';
 import AdminOnlyRoute from './routes/AdminOnlyRoute';
-import AdminSeedPage from './pages/AdminSeed';
+import AdminPage from './pages/Admin';
 import { useAuth } from './contexts/AuthContext';
 import LoadingSpinner from './components/LoadingSpinner';
 
@@ -33,7 +33,7 @@ export default function App() {
         </Route>
 
         <Route element={<AdminOnlyRoute />}>
-          <Route path="/admin/seed" element={<AdminSeedPage />} />
+          <Route path="/admin" element={<AdminPage />} />
         </Route>
       </Route>
 

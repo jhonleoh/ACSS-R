@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -9,8 +10,8 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { CurriculumDoc, ProgressDoc, QuizDoc, ThemeMode, UserProfile } from './types';
-import { cocDocId, loKey } from './utils';
+import type { AppSettings, CurriculumDoc, ProgressDoc, QuizDoc, ThemeMode, UserProfile } from './types';
+import { clamp, cocDocId, loKey } from './utils';
 
 export async function getCurriculumDoc(cocNumber: number) {
   const ref = doc(db, 'curriculum', cocDocId(cocNumber));
@@ -78,4 +79,63 @@ export async function getAllProgress(uid: string) {
   const col = collection(db, 'users', uid, 'progress');
   const snaps = await getDocs(query(col));
   return snaps.docs.map((d) => d.data() as ProgressDoc);
+}
+
+// ---------------- Admin / shared settings ----------------
+
+export async function getAppSettings(): Promise<AppSettings> {
+  const ref = doc(db, 'settings', 'app');
+  const snap = await getDoc(ref);
+  if (!snap.exists()) {
+    return { passing_percent: 75 };
+  }
+  const data = snap.data() as Partial<AppSettings>;
+  const pp = clamp(Number(data.passing_percent ?? 75), 1, 100);
+  return { passing_percent: pp };
+}
+
+export async function setAppSettings(settings: AppSettings) {
+  const ref = doc(db, 'settings', 'app');
+  await setDoc(ref, { passing_percent: clamp(settings.passing_percent, 1, 100) }, { merge: true });
+}
+
+export async function adminListUsers() {
+  const col = collection(db, 'users');
+  const snaps = await getDocs(col);
+  return snaps.docs.map((d) => ({ uid: d.id, profile: d.data() as UserProfile }));
+}
+
+export async function adminUpdateUser(uid: string, patch: Partial<UserProfile>) {
+  const ref = doc(db, 'users', uid);
+  await updateDoc(ref, patch as any);
+}
+
+export async function adminGetUserProgress(uid: string) {
+  return await getAllProgress(uid);
+}
+
+export async function adminDeleteAllProgress(uid: string) {
+  const col = collection(db, 'users', uid, 'progress');
+  const snaps = await getDocs(col);
+  await Promise.all(snaps.docs.map((d) => deleteDoc(d.ref)));
+}
+
+export async function adminUpsertCurriculumDoc(cocNumber: number, data: CurriculumDoc) {
+  const ref = doc(db, 'curriculum', cocDocId(cocNumber));
+  await setDoc(ref, data, { merge: true });
+}
+
+export async function adminDeleteCurriculumDoc(cocNumber: number) {
+  const ref = doc(db, 'curriculum', cocDocId(cocNumber));
+  await deleteDoc(ref);
+}
+
+export async function adminUpsertQuizDoc(cocNumber: number, loId: string, data: QuizDoc) {
+  const ref = doc(db, 'quizzes', loKey(cocNumber, loId));
+  await setDoc(ref, data, { merge: true });
+}
+
+export async function adminDeleteQuizDoc(cocNumber: number, loId: string) {
+  const ref = doc(db, 'quizzes', loKey(cocNumber, loId));
+  await deleteDoc(ref);
 }

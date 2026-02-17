@@ -18,7 +18,7 @@ function sampleQuestions(prefix: string) {
   return qs;
 }
 
-export default function AdminSeedPage() {
+export default function AdminSeedPage({ embedded = false }: { embedded?: boolean }) {
   const { push } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -105,11 +105,8 @@ export default function AdminSeedPage() {
     }
   };
 
-  return (
-    <div className="min-h-screen">
-      <Navbar />
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+  const content = (
+    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950">
           <div className="text-xl font-semibold">Admin Seeder</div>
           <div className="mt-2 text-sm text-slate-600 dark:text-slate-300">
             This tool writes <code>curriculum</code> and <code>quizzes</code> sample documents into Firestore.
@@ -128,17 +125,28 @@ export default function AdminSeedPage() {
             {busy ? 'Seeding…' : 'Seed sample curriculum + quizzes'}
           </button>
 
-          <div className="mt-4 flex items-center justify-between">
-            <Link
-              to="/dashboard"
-              className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
-            >
-              Back to dashboard
-            </Link>
-            <div className="text-xs text-slate-500 dark:text-slate-400">Remove this page after seeding.</div>
-          </div>
+          {embedded ? (
+            <div className="mt-4 text-xs text-slate-500 dark:text-slate-400">Tip: Remove this tool after seeding.</div>
+          ) : (
+            <div className="mt-4 flex items-center justify-between">
+              <Link
+                to="/dashboard"
+                className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+              >
+                Back to dashboard
+              </Link>
+              <div className="text-xs text-slate-500 dark:text-slate-400">Remove this page after seeding.</div>
+            </div>
+          )}
         </div>
-      </main>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div className="min-h-screen">
+      <Navbar />
+      <main className="mx-auto max-w-3xl px-4 py-6">{content}</main>
     </div>
   );
 }
