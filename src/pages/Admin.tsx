@@ -51,6 +51,7 @@ export default function AdminPage() {
   const { push } = useToast();
 
   const [tab, setTab] = useState<TabKey>('students');
+  const [selectedContentCocId, setSelectedContentCocId] = useState<string>('');
 
   // Students
   const [users, setUsers] = useState<Array<{ uid: string; profile: UserProfile }>>([]);
@@ -229,6 +230,13 @@ export default function AdminPage() {
         </div>
 
         <div className="mt-6 grid gap-4">
+          {tab === 'curriculum' || tab === 'quizzes' ? (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900">
+              Managing content for:{' '}
+              <span className="font-semibold">{selectedContentCocId || 'Select a COC from the list'}</span>
+            </div>
+          ) : null}
+
           {tab === 'students' ? (
             <Card title="View & manage student accounts">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -388,13 +396,22 @@ export default function AdminPage() {
 
           {tab === 'curriculum' ? (
             <Card title="Create / Edit / Delete competencies (COC), learning outcomes, and learning materials">
-              <AdminCurriculumEditor push={push} />
+              <AdminCurriculumEditor
+                push={push}
+                selectedCocId={selectedContentCocId}
+                onSelectCocId={setSelectedContentCocId}
+              />
             </Card>
           ) : null}
 
           {tab === 'quizzes' ? (
             <Card title="Create / Edit / Delete quizzes & questions">
-              <AdminQuizEditor push={push} />
+              <AdminQuizEditor
+                push={push}
+                selectedCocId={selectedContentCocId}
+                onSelectCocId={setSelectedContentCocId}
+                onOpenCurriculum={() => setTab('curriculum')}
+              />
             </Card>
           ) : null}
 

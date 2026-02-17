@@ -90,13 +90,14 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
   };
 
   useEffect(() => {
-    if (selectedCocId && selectedLoId) {
+    const loExists = loOptions.some((lo) => lo.lo_id === selectedLoId);
+    if (selectedCocId && selectedLoId && loExists) {
       loadQuiz();
     } else {
       setQuiz(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCocId, selectedLoId]);
+  }, [selectedCocId, selectedLoId, loOptions]);
 
   const save = async () => {
     if (!quiz || !selectedLoId) return;

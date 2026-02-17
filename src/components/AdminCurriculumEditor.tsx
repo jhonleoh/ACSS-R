@@ -3,39 +3,49 @@ import type { CurriculumDoc } from '../lib/types';
 import { adminDeleteCurriculumDoc, adminUpsertCurriculumDoc, getAllCurriculumDocs, getCurriculumDoc } from '../lib/firestore';
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;
+type Props = {
+  push: ToastFn;
+  selectedCocId: string;
+  onSelectCocId: (id: string) => void;
+};
 
 function cocNumberFromId(id: string) {
   const n = Number(String(id).replace('coc_', ''));
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
-function emptyCoc(title = 'New Competency'):
-  CurriculumDoc {
+function emptyCoc(title = 'New Competency'): CurriculumDoc {
   return {
     title,
     learning_outcomes: [],
   } as any;
 }
 
-export default function AdminCurriculumEditor({ push }: { push: ToastFn }) {
+export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCocId }: Props) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [cocs, setCocs] = useState<Array<{ id: string; data: CurriculumDoc }>>([]);
-  const [selectedId, setSelectedId] = useState<string>('');
   const [doc, setDoc] = useState<CurriculumDoc | null>(null);
 
-  const [newCocNumber, setNewCocNumber] = useState<number>(Math.max(1, (cocNumberFromId(cocs?.[cocs.length - 1]?.id ?? 'coc_1') + 1)));
-
-  const selectedNumber = useMemo(() => cocNumberFromId(selectedId || 'coc_1'), [selectedId]);
+  const selectedNumber = useMemo(() => cocNumberFromId(selectedCocId || 'coc_1'), [selectedCocId]);
+  const nextCocNumber = useMemo(() => {
+    const highest = cocs.reduce((max, coc) => Math.max(max, cocNumberFromId(coc.id)), 0);
+    return Math.max(1, highest + 1);
+  }, [cocs]);
 
   const refresh = async () => {
     setLoading(true);
     try {
       const list = await getAllCurriculumDocs();
       setCocs(list);
-      if (!selectedId && list.length) {
-        setSelectedId(list[0].id);
+
+      if (!selectedCocId && list.length) {
+        onSelectCocId(list[0].id);
+      } else if (selectedCocId && list.length && !list.some((c) => c.id === selectedCocId)) {
+        onSelectCocId(list[0].id);
+      } else if (list.length === 0 && selectedCocId) {
+        onSelectCocId('');
       }
     } catch (e: any) {
       push(e?.message ?? 'Could not load curriculum.', 'error');
@@ -51,10 +61,13 @@ export default function AdminCurriculumEditor({ push }: { push: ToastFn }) {
 
   useEffect(() => {
     (async () => {
-      if (!selectedId) return;
+      if (!selectedCocId) {
+        setDoc(null);
+        return;
+      }
       setLoading(true);
       try {
-        const n = cocNumberFromId(selectedId);
+        const n = cocNumberFromId(selectedCocId);
         const data = await getCurriculumDoc(n);
         setDoc(data ? (JSON.parse(JSON.stringify(data)) as CurriculumDoc) : emptyCoc(`COC ${n}`));
       } catch (e: any) {
@@ -64,13 +77,14 @@ export default function AdminCurriculumEditor({ push }: { push: ToastFn }) {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId]);
+  }, [selectedCocId]);
 
-  const addCoc = async () => {
-    const n = Math.max(1, Number(newCocNumber || 1));
+  const addCoc = () => {
+    const n = nextCocNumber;
     const id = `coc_${n}`;
-    setSelectedId(id);
+    onSelectCocId(id);
     setDoc(emptyCoc(`COC ${n}`));
+    push(`${id} created as draft. Add LOs then click Save.`, 'info');
   };
 
   const save = async () => {
@@ -88,13 +102,12 @@ export default function AdminCurriculumEditor({ push }: { push: ToastFn }) {
   };
 
   const del = async () => {
-    if (!selectedId) return;
-    if (!confirm(`Delete ${selectedId}? This cannot be undone.`)) return;
+    if (!selectedCocId) return;
+    if (!confirm(`Delete ${selectedCocId}? This cannot be undone.`)) return;
     setSaving(true);
     try {
       await adminDeleteCurriculumDoc(selectedNumber);
       push('COC deleted.', 'success');
-      setSelectedId('');
       setDoc(null);
       await refresh();
     } catch (e: any) {
@@ -139,19 +152,12 @@ export default function AdminCurriculumEditor({ push }: { push: ToastFn }) {
           </button>
         </div>
 
-        <div className="mt-3 flex gap-2">
-          <input
-            type="number"
-            min={1}
-            value={newCocNumber}
-            onChange={(e) => setNewCocNumber(Number(e.target.value))}
-            className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm dark:border-slate-800 dark:bg-slate-950"
-          />
+        <div className="mt-3">
           <button
             onClick={addCoc}
-            className="flex-1 rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-95 dark:bg-slate-100 dark:text-slate-950"
+            className="w-full rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-95 dark:bg-slate-100 dark:text-slate-950"
           >
-            Add COC
+            Add COC {nextCocNumber}
           </button>
         </div>
 
@@ -163,9 +169,9 @@ export default function AdminCurriculumEditor({ push }: { push: ToastFn }) {
               {cocs.map((c) => (
                 <li key={c.id}>
                   <button
-                    onClick={() => setSelectedId(c.id)}
+                    onClick={() => onSelectCocId(c.id)}
                     className={`w-full px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-900 ${
-                      selectedId === c.id ? 'bg-slate-50 dark:bg-slate-900' : ''
+                      selectedCocId === c.id ? 'bg-slate-50 dark:bg-slate-900' : ''
                     }`}
                   >
                     <div className="font-medium">{c.id}</div>
@@ -187,7 +193,7 @@ export default function AdminCurriculumEditor({ push }: { push: ToastFn }) {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">Editing</div>
-                <div className="text-sm font-semibold">{selectedId || `coc_${selectedNumber}`}</div>
+                <div className="text-sm font-semibold">{selectedCocId || `coc_${selectedNumber}`}</div>
               </div>
               <div className="flex gap-2">
                 <button
