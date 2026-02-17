@@ -6,22 +6,29 @@ export default function ToastList() {
   const { toasts, remove } = useToast();
 
   return (
-    <div className="fixed right-3 top-3 z-50 flex w-[min(92vw,420px)] flex-col gap-2">
+    <div className="fixed bottom-3 left-3 right-3 z-50 flex flex-col gap-2 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:w-[min(92vw,400px)]">
       {toasts.map((t) => (
         <button
           key={t.id}
           onClick={() => remove(t.id)}
           className={clsx(
-            'rounded-xl px-4 py-3.5 text-left shadow-xl backdrop-blur-md transition-all',
-            'bg-white/90 dark:bg-slate-900/90',
-            t.type === 'success' && 'shadow-emerald-200/40 ring-1 ring-emerald-200 dark:shadow-emerald-900/20 dark:ring-emerald-800',
-            t.type === 'error' && 'shadow-rose-200/40 ring-1 ring-rose-200 dark:shadow-rose-900/20 dark:ring-rose-800',
-            t.type === 'info' && 'shadow-slate-200/60 ring-1 ring-slate-200 dark:shadow-slate-900/20 dark:ring-slate-700'
+            'animate-slide-up rounded-xl px-4 py-3 text-left shadow-lg backdrop-blur-lg transition-all active:scale-[0.98]',
+            'bg-white/95 dark:bg-slate-900/95',
+            t.type === 'success' && 'border border-emerald-200 shadow-emerald-100/40 dark:border-emerald-800/40 dark:shadow-emerald-900/20',
+            t.type === 'error' && 'border border-rose-200 shadow-rose-100/40 dark:border-rose-800/40 dark:shadow-rose-900/20',
+            t.type === 'info' && 'border border-slate-200 shadow-slate-100/40 dark:border-slate-700/40 dark:shadow-slate-900/20'
           )}
           aria-label="Dismiss notification"
         >
-          <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{t.message}</div>
-          <div className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">Tap to dismiss</div>
+          <div className="flex items-start gap-2">
+            {t.type === 'success' && <span className="mt-0.5 text-emerald-500">✓</span>}
+            {t.type === 'error' && <span className="mt-0.5 text-rose-500">✕</span>}
+            {t.type === 'info' && <span className="mt-0.5 text-indigo-500">ℹ</span>}
+            <div className="flex-1">
+              <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{t.message}</div>
+              <div className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Tap to dismiss</div>
+            </div>
+          </div>
         </button>
       ))}
     </div>

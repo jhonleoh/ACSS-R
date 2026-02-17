@@ -25,7 +25,7 @@ export default function QuizQuestionCard({
   const isReview = Boolean(feedback);
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-lg shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-900/30">
+    <div className="animate-fade-in rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800/60 dark:bg-slate-900 sm:p-5">
       <div className="flex items-start gap-3">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-xs font-bold text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
           {index + 1}
@@ -47,8 +47,8 @@ export default function QuizQuestionCard({
               disabled={disabled || isReview}
               onClick={() => onChange(i)}
               className={clsx(
-                'w-full rounded-xl px-4 py-3 text-left text-sm transition-all',
-                !isReview && !selected && 'bg-slate-50 hover:bg-indigo-50/60 hover:shadow-sm dark:bg-slate-800/50 dark:hover:bg-indigo-950/20',
+                'w-full rounded-xl px-4 py-3 text-left text-sm transition-all active:scale-[0.99]',
+                !isReview && !selected && 'bg-slate-50 hover:bg-indigo-50/60 hover:shadow-sm active:bg-indigo-50 dark:bg-slate-800/50 dark:hover:bg-indigo-950/20',
                 !isReview && selected && 'bg-indigo-50 ring-2 ring-indigo-500 dark:bg-indigo-950/30 dark:ring-indigo-400',
                 correct && 'bg-emerald-50 ring-2 ring-emerald-500 dark:bg-emerald-950/30 dark:ring-emerald-400',
                 wrongSelection && 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/30 dark:ring-rose-400'

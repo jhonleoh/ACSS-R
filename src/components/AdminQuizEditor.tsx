@@ -209,7 +209,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
 
   return (
     <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-      <div className="rounded-2xl bg-white p-3 shadow-lg shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-900/30">
+      <div className="rounded-2xl border border-slate-200/60 bg-white p-3 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/50">
         <div className="flex items-center justify-between">
           <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Competencies (COC)</div>
           <button
@@ -256,7 +256,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
         ) : null}
       </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-900/30">
+      <div className="rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/50">
         {!selectedCocId ? (
           <div className="text-sm text-slate-500">Select a COC to manage quizzes.</div>
         ) : loOptions.length === 0 ? (
@@ -280,11 +280,11 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                   <div className="font-medium text-slate-800 dark:text-slate-100">{selectedCocId}</div>
                 </div>
                 <label className="text-sm">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Learning Outcome</div>
+                  <div className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Learning Outcome</div>
                   <select
                     value={selectedLoId}
                     onChange={(e) => setSelectedLoId(e.target.value)}
-                    className="mt-1 w-64 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                    className="input-field w-64"
                   >
                     {loOptions.map((lo) => (
                       <option key={lo.lo_id} value={lo.lo_id}>
@@ -299,14 +299,14 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                 <button
                   onClick={del}
                   disabled={saving || !selectedLoId}
-                  className="rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                  className="rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-100 disabled:opacity-60 dark:text-rose-400 dark:hover:bg-rose-950/30"
                 >
                   Delete quiz
                 </button>
                 <button
                   onClick={save}
                   disabled={saving || !selectedLoId}
-                  className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
+                  className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 dark:hover:bg-indigo-500"
                 >
                   {saving ? 'Saving…' : 'Save quiz'}
                 </button>
@@ -338,7 +338,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
             ) : (
               <div className="mt-3 space-y-3">
                 {questions.map((q, idx) => (
-                  <div key={idx} className="rounded-2xl bg-gradient-to-br from-white to-slate-50 p-3 shadow-md dark:from-slate-800 dark:to-slate-800/60">
+                  <div key={idx} className="rounded-2xl border border-slate-200/60 bg-white p-3 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/50">
                     <div className="flex items-start justify-between gap-2">
                       <div className="text-sm font-medium text-slate-800 dark:text-slate-100">Question {idx + 1}</div>
                       <button
@@ -350,19 +350,19 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                     </div>
 
                     <label className="mt-2 block text-sm">
-                      <div className="text-xs text-slate-500 dark:text-slate-400">Question text</div>
+                      <div className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Question text</div>
                       <textarea
                         rows={2}
                         value={q.q_text}
                         onChange={(e) => updateQ(idx, { q_text: e.target.value })}
-                        className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                        className="input-field"
                       />
                     </label>
 
                     <div className="mt-3 grid gap-2 md:grid-cols-2">
                       {[0, 1, 2, 3].map((oi) => (
                         <label key={oi} className="text-sm">
-                          <div className="text-xs text-slate-500 dark:text-slate-400">Option {oi + 1}</div>
+                          <div className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Option {oi + 1}</div>
                           <input
                             value={q.options[oi] ?? ''}
                             onChange={(e) => {
@@ -372,14 +372,14 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                               const nextCorrectHash = hashAnswer(opts[currentCorrectIndex] ?? '');
                               updateQ(idx, { options: opts, correct_hash: nextCorrectHash });
                             }}
-                            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                            className="input-field"
                           />
                         </label>
                       ))}
                     </div>
 
                     <label className="mt-3 inline-block text-sm">
-                      <div className="text-xs text-slate-500 dark:text-slate-400">Correct answer</div>
+                      <div className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Correct answer</div>
                       <select
                         value={getCorrectIndex(q)}
                         onChange={(e) => {
@@ -387,7 +387,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                           const optionText = q.options[correctIndex] ?? '';
                           updateQ(idx, { correct_hash: hashAnswer(optionText) });
                         }}
-                        className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                        className="input-field"
                       >
                         <option value={0}>Option 1</option>
                         <option value={1}>Option 2</option>

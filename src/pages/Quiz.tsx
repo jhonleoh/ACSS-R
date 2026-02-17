@@ -219,28 +219,31 @@ export default function QuizPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-4 py-6 pb-28 md:pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <main className="mx-auto max-w-5xl px-4 py-5 pb-28 sm:px-6 sm:py-6 md:pb-6">
+        {/* Header */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
               COC {cocNumber}: {curriculum.title}
             </div>
-            <div className="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-100">Assessment Quiz</div>
-            <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-              {key} • {questions.length} items • Pass ≥ {passScore} ({passPercent}%)
+            <h1 className="mt-2 text-xl font-bold text-slate-800 dark:text-slate-100 sm:text-2xl">Assessment Quiz</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
+              <span>{questions.length} questions</span>
+              <span className="text-slate-300 dark:text-slate-600">•</span>
+              <span>Pass ≥ {passScore} ({passPercent}%)</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <Link
               to={`/coc/${cocNumber}/lo/${loId}`}
-              className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+              className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
             >
-              Back to lesson
+              ← Lesson
             </Link>
             <Link
               to="/dashboard"
-              className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+              className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
             >
               Dashboard
             </Link>
@@ -248,22 +251,35 @@ export default function QuizPage() {
         </div>
 
         {result ? (
-          <div className={`mt-4 rounded-2xl p-5 text-sm shadow-xl ${
+          <div className={`animate-slide-up mt-4 rounded-2xl border p-5 text-sm ${
             result.passed
-              ? 'bg-gradient-to-br from-emerald-50 to-white shadow-emerald-200/40 dark:from-emerald-950/30 dark:to-slate-900 dark:shadow-emerald-900/20'
-              : 'bg-gradient-to-br from-rose-50 to-white shadow-rose-200/40 dark:from-rose-950/30 dark:to-slate-900 dark:shadow-rose-900/20'
+              ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white shadow-sm dark:border-emerald-800/40 dark:from-emerald-950/30 dark:to-slate-900'
+              : 'border-rose-200 bg-gradient-to-br from-rose-50 to-white shadow-sm dark:border-rose-800/40 dark:from-rose-950/30 dark:to-slate-900'
           }`}>
-            <div className="font-bold text-slate-800 dark:text-slate-100">Result</div>
-            <div className="mt-1 text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-2">
+              {result.passed ? (
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
+                  <svg className="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                </div>
+              ) : (
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-900/40">
+                  <svg className="h-4 w-4 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </div>
+              )}
+              <div className="font-bold text-slate-800 dark:text-slate-100">
+                {result.passed ? 'Congratulations!' : 'Not Passed'}
+              </div>
+            </div>
+            <div className="mt-2 text-slate-600 dark:text-slate-300">
               Score: <span className="font-semibold">{result.score}/{questions.length}</span> —{' '}
               {result.passed ? (
                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">Passed</span>
               ) : (
-                <span className="font-semibold text-rose-600 dark:text-rose-400">Not passed</span>
+                <span className="font-semibold text-rose-600 dark:text-rose-400">Try again</span>
               )}
             </div>
             <div className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-              Review mode is enabled below: your answer is marked, and correct answers are highlighted.
+              Review mode: your answer is marked, correct answers are highlighted in green.
             </div>
           </div>
         ) : null}
@@ -296,31 +312,36 @@ export default function QuizPage() {
         </div>
 
         {/* Desktop inline footer */}
-        <div className="mt-6 hidden flex-col gap-3 sm:flex-row sm:items-center sm:justify-between md:flex">
+        <div className="mt-6 hidden items-center justify-between md:flex">
           <div className="text-sm text-slate-600 dark:text-slate-300">
             Pass requirement: <span className="font-medium">{passPercent}%</span> (≥ {passScore}/{questions.length}).
           </div>
           <button
             onClick={onSubmit}
             disabled={submitting || Boolean(result)}
-            className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600"
           >
-            {submitting ? 'Saving…' : result ? 'Submitted' : 'Submit answers'}
+            {submitting ? (
+              <>
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                Saving…
+              </>
+            ) : result ? 'Submitted ✓' : 'Submit answers'}
           </button>
         </div>
 
         {/* Mobile sticky footer */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/90 p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md dark:bg-slate-950/90 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.3)] md:hidden">
+        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200/60 bg-white/95 p-3 backdrop-blur-lg dark:border-slate-800/60 dark:bg-slate-950/95 md:hidden">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              Pass ≥ {passScore}/{questions.length} ({passPercent}%)
+              Pass ≥ {passScore}/{questions.length}
             </div>
             <button
               onClick={onSubmit}
               disabled={submitting || Boolean(result)}
-              className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600"
             >
-              {submitting ? 'Saving…' : result ? 'Submitted' : 'Submit answers'}
+              {submitting ? 'Saving…' : result ? 'Submitted ✓' : 'Submit'}
             </button>
           </div>
         </div>

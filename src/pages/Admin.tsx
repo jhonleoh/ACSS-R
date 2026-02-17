@@ -34,10 +34,10 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
     <button
       onClick={onClick}
       className={
-        'rounded-lg px-3 py-2 text-sm font-medium transition-all ' +
+        'shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-all ' +
         (active
-          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100'
-          : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200')
+          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+          : 'text-slate-500 hover:text-slate-700 active:bg-white/50 dark:text-slate-400 dark:hover:text-slate-200 dark:active:bg-slate-700/50')
       }
     >
       {children}
@@ -47,7 +47,7 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-xl shadow-slate-200/60 dark:bg-slate-900 dark:shadow-slate-900/40">
+    <div className="animate-fade-in rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800/60 dark:bg-slate-900 sm:p-5">
       <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</div>
       <div className="mt-3">{children}</div>
     </div>
@@ -307,17 +307,24 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6">
+        {/* Header */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Admin</div>
-            <div className="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-100">Manage ACSS‑R</div>
-            <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-              Student accounts • Progress monitoring • Curriculum & quizzes • Passing score • Manual locks/unlocks
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+              Admin Panel
             </div>
+            <h1 className="mt-2 text-xl font-bold text-slate-800 dark:text-slate-100 sm:text-2xl">Manage ACSS‑R</h1>
+            <p className="mt-1 hidden text-xs text-slate-400 dark:text-slate-500 sm:block">
+              Student accounts • Progress monitoring • Curriculum & quizzes • Settings
+            </p>
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        {/* Horizontally scrollable tabs */}
+        <div className="-mx-4 mt-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
+          <div className="inline-flex min-w-full items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800 sm:min-w-0">
             <TabButton active={tab === 'overview'} onClick={() => setTab('overview')}>Overview</TabButton>
             <TabButton active={tab === 'students'} onClick={() => setTab('students')}>Students</TabButton>
             <TabButton active={tab === 'curriculum'} onClick={() => setTab('curriculum')}>Curriculum</TabButton>
@@ -334,14 +341,15 @@ export default function AdminPage() {
                 <button
                   onClick={loadOverviewStats}
                   disabled={overviewLoading}
-                  className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
                 >
+                  <svg className={`h-3.5 w-3.5 ${overviewLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                   {overviewLoading ? 'Refreshing…' : 'Refresh stats'}
                 </button>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="rounded-2xl bg-gradient-to-br from-white to-slate-50 p-5 shadow-md dark:from-slate-900 dark:to-slate-800">
+              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+                <div className="rounded-2xl border border-slate-200/60 bg-gradient-to-br from-white to-slate-50 p-5 dark:border-slate-800/60 dark:from-slate-900 dark:to-slate-800">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
@@ -349,10 +357,10 @@ export default function AdminPage() {
                     <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Total Students</div>
                   </div>
                   <div className="mt-3 text-3xl font-bold text-slate-800 dark:text-slate-100">{overviewLoading ? '…' : overviewStats.totalStudents}</div>
-                  <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">Users with role = student</div>
+                  <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">Registered students</div>
                 </div>
 
-                <div className="rounded-2xl bg-gradient-to-br from-white to-slate-50 p-5 shadow-md dark:from-slate-900 dark:to-slate-800">
+                <div className="rounded-2xl border border-slate-200/60 bg-gradient-to-br from-white to-slate-50 p-5 dark:border-slate-800/60 dark:from-slate-900 dark:to-slate-800">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400">
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
@@ -360,10 +368,10 @@ export default function AdminPage() {
                     <div className="text-sm font-medium text-violet-600 dark:text-violet-400">Active Learners</div>
                   </div>
                   <div className="mt-3 text-3xl font-bold text-slate-800 dark:text-slate-100">{overviewLoading ? '…' : overviewStats.activeLearners}</div>
-                  <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">Students with current_coc {'>'} 1</div>
+                  <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">Progressed past COC 1</div>
                 </div>
 
-                <div className="rounded-2xl bg-gradient-to-br from-white to-slate-50 p-5 shadow-md dark:from-slate-900 dark:to-slate-800">
+                <div className="rounded-2xl border border-slate-200/60 bg-gradient-to-br from-white to-slate-50 p-5 sm:col-span-2 md:col-span-1 dark:border-slate-800/60 dark:from-slate-900 dark:to-slate-800">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -374,7 +382,7 @@ export default function AdminPage() {
                     {overviewLoading ? '…' : `${overviewStats.passRate.toFixed(1)}%`}
                   </div>
                   <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                    Based on {overviewStats.totalProgressDocs} progress record(s)
+                    Based on {overviewStats.totalProgressDocs} record(s)
                   </div>
                   {overviewStats.hardestLoId ? (
                     <div className="mt-3 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
@@ -402,20 +410,21 @@ export default function AdminPage() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by name/email/uid…"
-                  className="w-full rounded-xl border-0 bg-slate-100 px-4 py-2.5 text-sm outline-none ring-1 ring-slate-200/60 transition-shadow focus:bg-white focus:ring-2 focus:ring-indigo-400 dark:bg-slate-800 dark:ring-slate-700/60 dark:focus:bg-slate-900 dark:focus:ring-indigo-500 sm:max-w-md"
+                  placeholder="Search by name, email, or UID…"
+                  className="input-field sm:max-w-md"
                 />
                 <button
                   onClick={refreshUsers}
                   disabled={usersLoading}
-                  className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 active:bg-slate-300 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
                 >
+                  <svg className={`h-3.5 w-3.5 ${usersLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                   {usersLoading ? 'Refreshing…' : 'Refresh'}
                 </button>
               </div>
 
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <div className="rounded-2xl bg-white shadow-lg shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-900/30">
+                <div className="rounded-2xl border border-slate-200/60 bg-white dark:border-slate-800/60 dark:bg-slate-800/50">
                   <div className="max-h-[420px] overflow-auto">
                     {usersLoading ? (
                       <div className="p-4 text-sm text-slate-500">Loading…</div>
@@ -471,7 +480,7 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white p-4 shadow-lg shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-900/30">
+                <div className="rounded-2xl border border-slate-200/60 bg-white p-4 dark:border-slate-800/60 dark:bg-slate-800/50 sm:p-5">
                   {!selectedUser ? (
                     <div className="text-sm text-slate-500">Select a student to view details.</div>
                   ) : (
@@ -502,12 +511,12 @@ export default function AdminPage() {
 
                       <div className="mt-4 grid gap-3 sm:grid-cols-2">
                         <label className="text-sm">
-                          <div className="text-xs text-slate-500 dark:text-slate-400">Manual unlock up to COC</div>
+                          <div className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Manual unlock up to COC</div>
                           <input
                             type="number"
                             defaultValue={selectedUser.profile.manual_unlock_coc ?? ''}
                             min={1}
-                            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                            className="input-field"
                             onBlur={(e) => {
                               const v = e.target.value === '' ? undefined : clamp(Number(e.target.value), 1, 999);
                               updateOverrides(selectedUser.uid, { manual_unlock_coc: v as any });
@@ -515,12 +524,12 @@ export default function AdminPage() {
                           />
                         </label>
                         <label className="text-sm">
-                          <div className="text-xs text-slate-500 dark:text-slate-400">Manual lock down to COC</div>
+                          <div className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Manual lock down to COC</div>
                           <input
                             type="number"
                             defaultValue={selectedUser.profile.manual_lock_coc ?? ''}
                             min={1}
-                            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                            className="input-field"
                             onBlur={(e) => {
                               const v = e.target.value === '' ? undefined : clamp(Number(e.target.value), 1, 999);
                               updateOverrides(selectedUser.uid, { manual_lock_coc: v as any });
@@ -621,14 +630,14 @@ export default function AdminPage() {
             <Card title="Set passing score (75–80%)">
               <div className="max-w-md">
                 <label className="text-sm">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Passing percent</div>
+                  <div className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Passing percent</div>
                   <input
                     type="number"
                     min={1}
                     max={100}
                     value={settings.passing_percent}
                     onChange={(e) => setSettings({ passing_percent: clamp(Number(e.target.value), 1, 100) })}
-                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                    className="input-field"
                   />
                 </label>
                 <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">Recommended: 75–80%.</div>

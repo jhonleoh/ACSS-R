@@ -74,16 +74,19 @@ export default function LoginPage() {
 
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 px-4 py-10 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/20">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl shadow-slate-200/50 dark:bg-slate-900 dark:shadow-slate-950/40 sm:p-10">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 px-4 py-8 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/20">
+      <div className="w-full max-w-md animate-fade-in rounded-2xl border border-slate-200/60 bg-white p-6 shadow-xl dark:border-slate-800/60 dark:bg-slate-900 sm:p-8">
         {/* Header */}
         <div className="text-center">
-          <div className="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100">ACSS-R</div>
-          <div className="mt-1 text-sm font-medium text-indigo-600 dark:text-indigo-400">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white dark:bg-indigo-500">
+            A
+          </div>
+          <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-2xl">ACSS-R</h1>
+          <div className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 sm:text-sm">
             Assessment &amp; Competency Reviewer
           </div>
           <p className="mt-3 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-            Welcome back. Please enter your details to access the reviewer.
+            Sign in to access your learning modules and quizzes.
           </p>
         </div>
 
@@ -120,7 +123,7 @@ export default function LoginPage() {
               <input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full rounded-xl border-0 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 outline-none ring-1 ring-slate-200/60 transition-shadow placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700/60 dark:placeholder:text-slate-500 dark:focus:bg-slate-800 dark:focus:ring-indigo-500"
+                className="input-field"
                 placeholder="Juan Dela Cruz"
                 autoComplete="name"
               />
@@ -133,7 +136,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border-0 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 outline-none ring-1 ring-slate-200/60 transition-shadow placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700/60 dark:placeholder:text-slate-500 dark:focus:bg-slate-800 dark:focus:ring-indigo-500"
+              className="input-field"
               placeholder="student@example.com"
               autoComplete="email"
               required
@@ -158,7 +161,7 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border-0 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 outline-none ring-1 ring-slate-200/60 transition-shadow placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700/60 dark:placeholder:text-slate-500 dark:focus:bg-slate-800 dark:focus:ring-indigo-500"
+              className="input-field"
               placeholder="••••••••"
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               required
@@ -167,7 +170,7 @@ export default function LoginPage() {
 
           <button
             disabled={busy}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-60 dark:shadow-indigo-950/40 dark:hover:bg-indigo-500"
+            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600"
           >
             {busy ? 'Please wait…' : mode === 'login' ? 'Login' : 'Create account'}
           </button>
@@ -182,7 +185,7 @@ export default function LoginPage() {
             type="button"
             disabled={busy}
             onClick={google}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-all hover:shadow-md disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-all hover:border-slate-300 hover:shadow-sm active:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:active:bg-slate-700"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
