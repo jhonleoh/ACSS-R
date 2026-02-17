@@ -215,7 +215,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
           <button
             onClick={refreshCurriculum}
             disabled={catalogLoading}
-            className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-60 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+            className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
           >
             Refresh
           </button>

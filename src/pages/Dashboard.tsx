@@ -150,7 +150,7 @@ export default function DashboardPage() {
 
         <main className="flex-1 px-4 py-6">
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="md:col-span-2">
+            <div className="order-2 md:order-1 md:col-span-2">
               <div className="rounded-2xl bg-white p-5 shadow-xl shadow-slate-200/60 dark:bg-slate-900 dark:shadow-slate-900/40">
                 <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Selected module</div>
                 <div className="mt-1 text-xl font-bold text-slate-800 dark:text-slate-100">
@@ -209,7 +209,7 @@ export default function DashboardPage() {
                             }}
                             className={clsx(
                               'inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm font-medium transition-colors',
-                              'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                              'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
                               lockedSelected && 'pointer-events-none'
                             )}
                           >
@@ -235,7 +235,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="order-1 space-y-4 md:order-2">
               <div className="rounded-2xl bg-white p-5 shadow-xl shadow-slate-200/60 dark:bg-slate-900 dark:shadow-slate-900/40">
                 <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Progress Tracker</div>
                 <div className="mt-3">
