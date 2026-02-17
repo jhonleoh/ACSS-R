@@ -35,7 +35,10 @@ export type CurriculumDoc = {
 export type QuizQuestion = {
   q_text: string;
   options: string[];
-  correct_index: number;
+  /** Hash of the correct option text (preferred schema). */
+  correct_hash: string;
+  /** Legacy fallback for older quiz docs; avoid writing new data with this field. */
+  correct_index?: number;
 };
 
 export type QuizDoc = {

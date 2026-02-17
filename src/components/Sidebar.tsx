@@ -80,23 +80,39 @@ export default function Sidebar({
       </aside>
 
       {/* Mobile drawer */}
-      {open ? (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-          <div className="absolute left-0 top-0 h-full w-[min(88vw,320px)] border-r border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-slate-950">
-            <div className="flex items-center justify-between px-4 py-3">
-              <div className="text-sm font-semibold">Navigation</div>
-              <button
-                onClick={onClose}
-                className="rounded-md px-2 py-1 text-sm hover:bg-slate-100 dark:hover:bg-slate-900"
-              >
-                Close
-              </button>
-            </div>
-            {content}
+      <div
+        className={clsx(
+          'fixed inset-0 z-50 md:hidden transition-all duration-300 ease-in-out',
+          open ? 'pointer-events-auto' : 'pointer-events-none'
+        )}
+      >
+        <div
+          onClick={onClose}
+          className={clsx(
+            'absolute inset-0 bg-black/40 transition-all duration-300 ease-in-out',
+            open ? 'opacity-100' : 'opacity-0'
+          )}
+        />
+
+        <div
+          className={clsx(
+            'absolute left-0 top-0 h-full w-[min(88vw,320px)] border-r border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-slate-950',
+            'transition-all duration-300 ease-in-out',
+            open ? 'translate-x-0' : '-translate-x-full'
+          )}
+        >
+          <div className="flex items-center justify-between px-4 py-3">
+            <div className="text-sm font-semibold">Navigation</div>
+            <button
+              onClick={onClose}
+              className="rounded-md px-2 py-1 text-sm hover:bg-slate-100 dark:hover:bg-slate-900"
+            >
+              Close
+            </button>
           </div>
+          {content}
         </div>
-      ) : null}
+      </div>
     </>
   );
 }

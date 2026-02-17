@@ -19,7 +19,15 @@ import { clamp } from '../lib/utils';
 import AdminCurriculumEditor from '../components/AdminCurriculumEditor';
 import AdminQuizEditor from '../components/AdminQuizEditor';
 
-type TabKey = 'students' | 'curriculum' | 'quizzes' | 'settings' | 'seed';
+type TabKey = 'overview' | 'students' | 'curriculum' | 'quizzes' | 'settings' | 'seed';
+type OverviewStats = {
+  totalStudents: number;
+  activeLearners: number;
+  passRate: number;
+  hardestLoId: string | null;
+  hardestLoPassRate: number | null;
+  totalProgressDocs: number;
+};
 
 function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -64,6 +72,15 @@ export default function AdminPage() {
   // Settings
   const [settings, setSettings] = useState<AppSettings>({ passing_percent: 75 });
   const [settingsBusy, setSettingsBusy] = useState(false);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewStats, setOverviewStats] = useState<OverviewStats>({
+    totalStudents: 0,
+    activeLearners: 0,
+    passRate: 0,
+    hardestLoId: null,
+    hardestLoPassRate: null,
+    totalProgressDocs: 0,
+  });
 
   const filteredUsers = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -198,6 +215,86 @@ export default function AdminPage() {
     }
   };
 
+  const loadOverviewStats = async () => {
+    setOverviewLoading(true);
+    try {
+      const students = users.filter((u) => u.profile.role === 'student');
+      const totalStudents = students.length;
+      const activeLearners = students.filter((u) => Number(u.profile.current_coc ?? 1) > 1).length;
+
+      if (students.length === 0) {
+        setOverviewStats({
+          totalStudents,
+          activeLearners,
+          passRate: 0,
+          hardestLoId: null,
+          hardestLoPassRate: null,
+          totalProgressDocs: 0,
+        });
+        return;
+      }
+
+      const progressByStudent = await Promise.all(
+        students.map(async (u) => {
+          try {
+            return await adminGetUserProgress(u.uid);
+          } catch {
+            return [];
+          }
+        })
+      );
+
+      let totalProgressDocs = 0;
+      let passedProgressDocs = 0;
+      const loAgg = new Map<string, { passed: number; total: number }>();
+
+      for (const progressDocs of progressByStudent) {
+        for (const p of progressDocs) {
+          totalProgressDocs += 1;
+          if (p.passed) passedProgressDocs += 1;
+
+          const key = String(p.lo_id ?? '');
+          if (!key) continue;
+          const prev = loAgg.get(key) ?? { passed: 0, total: 0 };
+          loAgg.set(key, {
+            passed: prev.passed + (p.passed ? 1 : 0),
+            total: prev.total + 1,
+          });
+        }
+      }
+
+      let hardestLoId: string | null = null;
+      let hardestLoPassRate: number | null = null;
+      for (const [loId, agg] of loAgg.entries()) {
+        if (agg.total <= 0) continue;
+        const loRate = (agg.passed / agg.total) * 100;
+        if (hardestLoPassRate === null || loRate < hardestLoPassRate) {
+          hardestLoPassRate = loRate;
+          hardestLoId = loId;
+        }
+      }
+
+      const passRate = totalProgressDocs > 0 ? (passedProgressDocs / totalProgressDocs) * 100 : 0;
+      setOverviewStats({
+        totalStudents,
+        activeLearners,
+        passRate,
+        hardestLoId,
+        hardestLoPassRate,
+        totalProgressDocs,
+      });
+    } finally {
+      setOverviewLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (tab === 'overview') {
+      loadOverviewStats();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, users]);
+
   if (loading) {
     return (
       <div className="min-h-screen">
@@ -221,6 +318,7 @@ export default function AdminPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <TabButton active={tab === 'overview'} onClick={() => setTab('overview')}>Overview</TabButton>
             <TabButton active={tab === 'students'} onClick={() => setTab('students')}>Students</TabButton>
             <TabButton active={tab === 'curriculum'} onClick={() => setTab('curriculum')}>Curriculum</TabButton>
             <TabButton active={tab === 'quizzes'} onClick={() => setTab('quizzes')}>Quizzes</TabButton>
@@ -230,6 +328,49 @@ export default function AdminPage() {
         </div>
 
         <div className="mt-6 grid gap-4">
+          {tab === 'overview' ? (
+            <>
+              <div className="flex justify-end">
+                <button
+                  onClick={loadOverviewStats}
+                  disabled={overviewLoading}
+                  className="rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-60 dark:border-slate-800 dark:hover:bg-slate-900"
+                >
+                  {overviewLoading ? 'Refreshing…' : 'Refresh stats'}
+                </button>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                <Card title="Total Students">
+                  <div className="text-3xl font-semibold">{overviewLoading ? '…' : overviewStats.totalStudents}</div>
+                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Users with role = student</div>
+                </Card>
+
+                <Card title="Active Learners">
+                  <div className="text-3xl font-semibold">{overviewLoading ? '…' : overviewStats.activeLearners}</div>
+                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">Students with current_coc {'>'} 1</div>
+                </Card>
+
+                <Card title="Global Pass Rate">
+                  <div className="text-3xl font-semibold">
+                    {overviewLoading ? '…' : `${overviewStats.passRate.toFixed(1)}%`}
+                  </div>
+                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Based on {overviewStats.totalProgressDocs} progress record(s)
+                  </div>
+                  {overviewStats.hardestLoId ? (
+                    <div className="mt-3 rounded-md border border-slate-200 p-2 text-xs dark:border-slate-800">
+                      Hardest module: <span className="font-mono">{overviewStats.hardestLoId}</span>{' '}
+                      ({(overviewStats.hardestLoPassRate ?? 0).toFixed(1)}% pass)
+                    </div>
+                  ) : (
+                    <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">Hardest module: not enough data yet.</div>
+                  )}
+                </Card>
+              </div>
+            </>
+          ) : null}
+
           {tab === 'curriculum' || tab === 'quizzes' ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900">
               Managing content for:{' '}

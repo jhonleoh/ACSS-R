@@ -7,6 +7,17 @@ export function loKey(cocNumber: number, loId: string) {
   return `coc${cocNumber}_${loId}`;
 }
 
+export function hashAnswer(text: string): string {
+  // Lightweight deterministic hash for client-side answer obfuscation.
+  const normalized = `acssr_v1|${String(text ?? '').trim().toLowerCase()}`;
+  let hash = 2166136261;
+  for (let i = 0; i < normalized.length; i++) {
+    hash ^= normalized.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `h_${(hash >>> 0).toString(16).padStart(8, '0')}`;
+}
+
 export function parseCocNumberFromDocId(docId: string): number | null {
   const m = docId.match(/^coc_(\d+)$/);
   if (!m) return null;
@@ -39,7 +50,9 @@ export function adminEmailList(): string[] {
 
 export function effectiveUnlockedCoc(profile: { current_coc: number; manual_unlock_coc?: number; manual_lock_coc?: number }) {
   const base = Number.isFinite(profile.current_coc) ? profile.current_coc : 1;
-  const unlocked = Math.max(base, Number.isFinite(profile.manual_unlock_coc as number) ? (profile.manual_unlock_coc as number) : 1);
-  const lockedCap = Number.isFinite(profile.manual_lock_coc as number) ? (profile.manual_lock_coc as number) : Number.POSITIVE_INFINITY;
+  const manualUnlock = profile.manual_unlock_coc;
+  const manualLock = profile.manual_lock_coc;
+  const unlocked = Math.max(base, Number.isFinite(manualUnlock) ? manualUnlock : 1);
+  const lockedCap = Number.isFinite(manualLock) ? manualLock : Number.POSITIVE_INFINITY;
   return Math.max(1, Math.min(unlocked, lockedCap));
 }

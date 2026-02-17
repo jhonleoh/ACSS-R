@@ -13,8 +13,33 @@ import {
   updateUserCurrentCoc,
   writeProgress,
 } from '../lib/firestore';
-import type { CurriculumDoc, QuizDoc } from '../lib/types';
-import { loKey } from '../lib/utils';
+import type { CurriculumDoc, QuizQuestion } from '../lib/types';
+import { hashAnswer, loKey } from '../lib/utils';
+
+function shuffleQuestions(questions: QuizQuestion[]) {
+  const copy = questions.map((q) => ({ ...q, options: [...q.options] }));
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function fallbackCorrectHash(question: QuizQuestion) {
+  if (question.correct_hash) return question.correct_hash;
+  if (typeof question.correct_index === 'number' && Number.isFinite(question.correct_index)) {
+    const idx = Math.max(0, Math.min(question.options.length - 1, question.correct_index));
+    return hashAnswer(question.options[idx] ?? '');
+  }
+  return '';
+}
+
+function correctIndexFromHash(question: QuizQuestion): number | null {
+  const correctHash = fallbackCorrectHash(question);
+  if (!correctHash) return null;
+  const idx = question.options.findIndex((option) => hashAnswer(option) === correctHash);
+  return idx >= 0 ? idx : null;
+}
 
 export default function QuizPage() {
   const { cocNumber: cocNumberRaw, loId } = useParams();
@@ -24,7 +49,7 @@ export default function QuizPage() {
   const { user, profile, setProfileCurrentCocLocal } = useAuth();
   const { push } = useToast();
 
-  const [quiz, setQuiz] = useState<QuizDoc | null>(null);
+  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [curriculum, setCurriculum] = useState<CurriculumDoc | null>(null);
   const [passPercent, setPassPercent] = useState<number>(75);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
@@ -59,10 +84,13 @@ export default function QuizPage() {
           push(`Note: This quiz has ${quizDoc.questions.length} items (requirement is 20).`, 'info');
         }
 
-        setQuiz(quizDoc);
+        const shuffledQuestions = shuffleQuestions(quizDoc.questions);
+
+        setQuestions(shuffledQuestions);
         setCurriculum(cocDoc);
         setPassPercent(settings.passing_percent ?? 75);
-        setAnswers(new Array(quizDoc.questions.length).fill(null));
+        setAnswers(new Array(shuffledQuestions.length).fill(null));
+        setResult(null);
       } catch {
         push('Could not load quiz.', 'error');
         navigate('/dashboard', { replace: true });
@@ -75,7 +103,7 @@ export default function QuizPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cocNumberRaw, loId]);
 
-  if (!quiz || !curriculum) {
+  if (!curriculum || questions.length === 0) {
     return (
       <div className="min-h-screen">
         <Navbar />
@@ -84,7 +112,7 @@ export default function QuizPage() {
     );
   }
 
-  const passScore = Math.ceil((passPercent / 100) * quiz.questions.length);
+  const passScore = Math.ceil((passPercent / 100) * questions.length);
 
   const onSubmit = async () => {
     if (!user || !profile) return;
@@ -98,9 +126,15 @@ export default function QuizPage() {
     setSubmitting(true);
     try {
       let score = 0;
-      for (let i = 0; i < quiz.questions.length; i++) {
+      for (let i = 0; i < questions.length; i++) {
         const selected = answers[i];
-        if (selected === quiz.questions[i]!.correct_index) score++;
+        const question = questions[i];
+        if (selected === null || !question) continue;
+
+        const selectedText = question.options[selected] ?? '';
+        const userHash = hashAnswer(selectedText);
+        const correctHash = fallbackCorrectHash(question);
+        if (userHash === correctHash) score++;
       }
       const passed = score >= passScore;
 
@@ -112,7 +146,10 @@ export default function QuizPage() {
         passed,
       });
 
-      push(passed ? `Passed! Score ${score}/${quiz.questions.length}.` : `Not passed. Score ${score}/${quiz.questions.length}.`, passed ? 'success' : 'error');
+      push(
+        passed ? `Passed! Score ${score}/${questions.length}.` : `Not passed. Score ${score}/${questions.length}.`,
+        passed ? 'success' : 'error'
+      );
 
       // If passed, check if ALL LOs in this COC are passed to unlock next COC.
       if (passed) {
@@ -152,7 +189,9 @@ export default function QuizPage() {
               COC {cocNumber}: {curriculum.title}
             </div>
             <div className="mt-1 text-2xl font-semibold">Assessment Quiz</div>
-            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{key} • 20 items • Pass ≥ {passScore} ({passPercent}%)</div>
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {key} • {questions.length} items • Pass ≥ {passScore} ({passPercent}%)
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -175,7 +214,7 @@ export default function QuizPage() {
           <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-950">
             <div className="font-semibold">Result</div>
             <div className="mt-1">
-              Score: <span className="font-medium">{result.score}/{quiz.questions.length}</span> —{' '}
+              Score: <span className="font-medium">{result.score}/{questions.length}</span> —{' '}
               {result.passed ? (
                 <span className="font-medium text-emerald-700 dark:text-emerald-300">Passed</span>
               ) : (
@@ -183,13 +222,13 @@ export default function QuizPage() {
               )}
             </div>
             <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              Scores are calculated client-side immediately upon submission.
+              Review mode is enabled below: your answer is marked, and correct answers are highlighted.
             </div>
           </div>
         ) : null}
 
         <div className="mt-6 grid gap-4">
-          {quiz.questions.map((q, idx) => (
+          {questions.map((q, idx) => (
             <QuizQuestionCard
               key={idx}
               index={idx}
@@ -202,21 +241,29 @@ export default function QuizPage() {
                   return next;
                 })
               }
-              disabled={submitting}
+              disabled={submitting || Boolean(result)}
+              feedback={
+                result
+                  ? {
+                      correctIndex: correctIndexFromHash(q),
+                      userIndex: answers[idx],
+                    }
+                  : undefined
+              }
             />
           ))}
         </div>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-slate-600 dark:text-slate-300">
-            Pass requirement: <span className="font-medium">{passPercent}%</span> (≥ {passScore}/{quiz.questions.length}).
+            Pass requirement: <span className="font-medium">{passPercent}%</span> (≥ {passScore}/{questions.length}).
           </div>
           <button
             onClick={onSubmit}
-            disabled={submitting}
+            disabled={submitting || Boolean(result)}
             className="inline-flex items-center justify-center rounded-md bg-slate-900 px-5 py-3 text-sm font-medium text-white hover:opacity-95 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950"
           >
-            {submitting ? 'Saving…' : 'Submit answers'}
+            {submitting ? 'Saving…' : result ? 'Submitted' : 'Submit answers'}
           </button>
         </div>
       </main>

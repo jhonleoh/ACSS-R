@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Sidebar, { CocNavItem } from '../components/Sidebar';
-import LoadingSpinner from '../components/LoadingSpinner';
 import ProgressBar from '../components/ProgressBar';
+import SkeletonLoader from '../components/SkeletonLoader';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { getAllCurriculumDocs, getAllProgress } from '../lib/firestore';
@@ -98,7 +98,37 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen">
         <Navbar />
-        <LoadingSpinner label="Loading dashboard…" />
+        <div className="mx-auto flex max-w-7xl">
+          <aside className="hidden w-80 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 md:block">
+            <div className="space-y-3 p-4">
+              <SkeletonLoader className="h-5 w-40" />
+              <SkeletonLoader className="h-3 w-56" />
+              <div className="mt-2 space-y-2">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <SkeletonLoader key={i} className="h-14 w-full rounded-md" />
+                ))}
+              </div>
+            </div>
+          </aside>
+
+          <main className="flex-1 px-4 py-6">
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="space-y-4 md:col-span-2">
+                <SkeletonLoader className="h-32 w-full rounded-2xl" />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <SkeletonLoader key={i} className="h-32 w-full rounded-xl" />
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <SkeletonLoader className="h-40 w-full rounded-2xl" />
+                <SkeletonLoader className="h-28 w-full rounded-2xl" />
+              </div>
+            </div>
+          </main>
+        </div>
       </div>
     );
   }

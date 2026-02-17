@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { CurriculumDoc, QuizDoc } from '../lib/types';
+import type { CurriculumDoc, QuizDoc, QuizQuestion } from '../lib/types';
 import { adminDeleteQuizDoc, adminUpsertQuizDoc, getAllCurriculumDocs, getQuizDoc } from '../lib/firestore';
+import { hashAnswer } from '../lib/utils';
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;
 type Props = {
@@ -10,13 +11,44 @@ type Props = {
   onOpenCurriculum?: () => void;
 };
 
+type CurriculumListItem = { id: string; data: CurriculumDoc };
+
 function cocNumberFromId(id: string) {
   const n = Number(String(id).replace('coc_', ''));
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
+function clampOptionIndex(index: number) {
+  return Math.max(0, Math.min(3, index));
+}
+
+function ensureOptionCount(options: string[]) {
+  const next = [...options];
+  while (next.length < 4) next.push('');
+  return next.slice(0, 4);
+}
+
+function getCorrectIndex(question: QuizQuestion): number {
+  const byHash = question.options.findIndex((option) => hashAnswer(option) === question.correct_hash);
+  if (byHash >= 0) return byHash;
+  if (typeof question.correct_index === 'number' && Number.isFinite(question.correct_index)) {
+    return clampOptionIndex(question.correct_index);
+  }
+  return 0;
+}
+
+function normalizeQuestion(question: QuizQuestion): QuizQuestion {
+  const options = ensureOptionCount(Array.isArray(question.options) ? question.options : []);
+  const index = getCorrectIndex({ ...question, options });
+  return {
+    q_text: question.q_text ?? '',
+    options,
+    correct_hash: hashAnswer(options[index] ?? ''),
+  };
+}
+
 function emptyQuiz(): QuizDoc {
-  return { questions: [] } as any;
+  return { questions: [] };
 }
 
 export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, onOpenCurriculum }: Props) {
@@ -24,7 +56,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
   const [quizLoading, setQuizLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [cocs, setCocs] = useState<Array<{ id: string; data: CurriculumDoc }>>([]);
+  const [cocs, setCocs] = useState<CurriculumListItem[]>([]);
   const [selectedLoId, setSelectedLoId] = useState<string>('');
   const [quiz, setQuiz] = useState<QuizDoc | null>(null);
 
@@ -32,8 +64,10 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
 
   const loOptions = useMemo(() => {
     const coc = cocs.find((c) => c.id === selectedCocId);
-    const los = Array.isArray((coc?.data as any)?.learning_outcomes) ? ((coc?.data as any).learning_outcomes as any[]) : [];
-    return los.map((lo) => ({ lo_id: String(lo.lo_id ?? ''), title: String(lo.title ?? '') })).filter((x) => x.lo_id);
+    if (!coc) return [];
+    return coc.data.learning_outcomes
+      .map((lo) => ({ lo_id: lo.lo_id, title: lo.title }))
+      .filter((lo) => Boolean(lo.lo_id));
   }, [cocs, selectedCocId]);
 
   const refreshCurriculum = async () => {
@@ -49,8 +83,9 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
       } else if (list.length === 0 && selectedCocId) {
         onSelectCocId('');
       }
-    } catch (e: any) {
-      push(e?.message ?? 'Could not load curriculum.', 'error');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not load curriculum.';
+      push(message, 'error');
     } finally {
       setCatalogLoading(false);
     }
@@ -78,12 +113,18 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
     setQuizLoading(true);
     try {
       const data = await getQuizDoc(selectedCocNumber, selectedLoId);
-      setQuiz(data ? (JSON.parse(JSON.stringify(data)) as QuizDoc) : emptyQuiz());
+      const normalized = data
+        ? {
+            questions: (Array.isArray(data.questions) ? data.questions : []).map((q) => normalizeQuestion(q)),
+          }
+        : emptyQuiz();
+      setQuiz(normalized);
       if (!data) {
         push('No quiz yet for this LO. Add questions then save.', 'info');
       }
-    } catch (e: any) {
-      push(e?.message ?? 'Could not load quiz.', 'error');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not load quiz.';
+      push(message, 'error');
     } finally {
       setQuizLoading(false);
     }
@@ -103,10 +144,18 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
     if (!quiz || !selectedLoId) return;
     setSaving(true);
     try {
-      await adminUpsertQuizDoc(selectedCocNumber, selectedLoId, quiz);
+      const sanitized: QuizDoc = {
+        questions: quiz.questions.map((q) => ({
+          q_text: q.q_text,
+          options: ensureOptionCount(q.options),
+          correct_hash: q.correct_hash,
+        })),
+      };
+      await adminUpsertQuizDoc(selectedCocNumber, selectedLoId, sanitized);
       push('Quiz saved.', 'success');
-    } catch (e: any) {
-      push(e?.message ?? 'Could not save quiz.', 'error');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not save quiz.';
+      push(message, 'error');
     } finally {
       setSaving(false);
     }
@@ -120,34 +169,42 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
       await adminDeleteQuizDoc(selectedCocNumber, selectedLoId);
       setQuiz(emptyQuiz());
       push('Quiz deleted.', 'success');
-    } catch (e: any) {
-      push(e?.message ?? 'Could not delete quiz.', 'error');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not delete quiz.';
+      push(message, 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const questions = useMemo(() => (Array.isArray((quiz as any)?.questions) ? ((quiz as any).questions as any[]) : []), [quiz]);
+  const questions = useMemo(() => (quiz ? quiz.questions : []), [quiz]);
 
-  const updateQ = (idx: number, patch: any) => {
-    if (!quiz) return;
-    const qs = [...questions];
-    qs[idx] = { ...(qs[idx] ?? {}), ...patch };
-    setQuiz({ ...(quiz as any), questions: qs });
+  const updateQ = (idx: number, patch: Partial<QuizQuestion>) => {
+    setQuiz((prev) => {
+      if (!prev) return prev;
+      const qs = [...prev.questions];
+      const current = qs[idx] ?? normalizeQuestion({ q_text: '', options: ['', '', '', ''], correct_hash: hashAnswer('') });
+      qs[idx] = normalizeQuestion({ ...current, ...patch });
+      return { ...prev, questions: qs };
+    });
   };
 
   const addQ = () => {
-    if (!quiz) return;
-    const qs = [...questions];
-    qs.push({ q_text: '', options: ['', '', '', ''], correct_index: 0 });
-    setQuiz({ ...(quiz as any), questions: qs });
+    setQuiz((prev) => {
+      if (!prev) return prev;
+      const qs = [...prev.questions];
+      qs.push(normalizeQuestion({ q_text: '', options: ['', '', '', ''], correct_hash: hashAnswer('') }));
+      return { ...prev, questions: qs };
+    });
   };
 
   const removeQ = (idx: number) => {
-    if (!quiz) return;
-    const qs = [...questions];
-    qs.splice(idx, 1);
-    setQuiz({ ...(quiz as any), questions: qs });
+    setQuiz((prev) => {
+      if (!prev) return prev;
+      const qs = [...prev.questions];
+      qs.splice(idx, 1);
+      return { ...prev, questions: qs };
+    });
   };
 
   return (
@@ -178,7 +235,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                     }`}
                   >
                     <div className="font-medium">{c.id}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">{c.data?.title}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{c.data.title}</div>
                   </button>
                 </li>
               ))}
@@ -294,7 +351,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                       <div className="text-xs text-slate-500 dark:text-slate-400">Question text</div>
                       <textarea
                         rows={2}
-                        value={q?.q_text ?? ''}
+                        value={q.q_text}
                         onChange={(e) => updateQ(idx, { q_text: e.target.value })}
                         className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
                       />
@@ -305,12 +362,13 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                         <label key={oi} className="text-sm">
                           <div className="text-xs text-slate-500 dark:text-slate-400">Option {oi + 1}</div>
                           <input
-                            value={(q?.options?.[oi] ?? '') as string}
+                            value={q.options[oi] ?? ''}
                             onChange={(e) => {
-                              const opts = Array.isArray(q?.options) ? [...q.options] : ['', '', '', ''];
-                              while (opts.length < 4) opts.push('');
+                              const opts = ensureOptionCount(q.options);
+                              const currentCorrectIndex = getCorrectIndex(q);
                               opts[oi] = e.target.value;
-                              updateQ(idx, { options: opts });
+                              const nextCorrectHash = hashAnswer(opts[currentCorrectIndex] ?? '');
+                              updateQ(idx, { options: opts, correct_hash: nextCorrectHash });
                             }}
                             className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
                           />
@@ -321,8 +379,12 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                     <label className="mt-3 inline-block text-sm">
                       <div className="text-xs text-slate-500 dark:text-slate-400">Correct answer</div>
                       <select
-                        value={Number(q?.correct_index ?? 0)}
-                        onChange={(e) => updateQ(idx, { correct_index: Number(e.target.value) })}
+                        value={getCorrectIndex(q)}
+                        onChange={(e) => {
+                          const correctIndex = clampOptionIndex(Number(e.target.value));
+                          const optionText = q.options[correctIndex] ?? '';
+                          updateQ(idx, { correct_hash: hashAnswer(optionText) });
+                        }}
                         className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
                       >
                         <option value={0}>Option 1</option>

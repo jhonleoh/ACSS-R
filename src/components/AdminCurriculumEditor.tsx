@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { CurriculumDoc } from '../lib/types';
+import type { CurriculumDoc, LearningOutcome } from '../lib/types';
 import { adminDeleteCurriculumDoc, adminUpsertCurriculumDoc, getAllCurriculumDocs, getCurriculumDoc } from '../lib/firestore';
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -9,23 +9,42 @@ type Props = {
   onSelectCocId: (id: string) => void;
 };
 
+type CurriculumListItem = { id: string; data: CurriculumDoc };
+
 function cocNumberFromId(id: string) {
   const n = Number(String(id).replace('coc_', ''));
   return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+function emptyLearningOutcome(index: number): LearningOutcome {
+  return {
+    lo_id: `lo${index + 1}`,
+    title: 'New LO',
+    video_id: '',
+    image_url: '',
+    content_text: '',
+  };
 }
 
 function emptyCoc(title = 'New Competency'): CurriculumDoc {
   return {
     title,
     learning_outcomes: [],
-  } as any;
+  };
+}
+
+function cloneCoc(data: CurriculumDoc): CurriculumDoc {
+  return {
+    title: data.title ?? '',
+    learning_outcomes: (data.learning_outcomes ?? []).map((lo) => ({ ...lo })),
+  };
 }
 
 export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCocId }: Props) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [cocs, setCocs] = useState<Array<{ id: string; data: CurriculumDoc }>>([]);
+  const [cocs, setCocs] = useState<CurriculumListItem[]>([]);
   const [doc, setDoc] = useState<CurriculumDoc | null>(null);
 
   const selectedNumber = useMemo(() => cocNumberFromId(selectedCocId || 'coc_1'), [selectedCocId]);
@@ -47,8 +66,9 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
       } else if (list.length === 0 && selectedCocId) {
         onSelectCocId('');
       }
-    } catch (e: any) {
-      push(e?.message ?? 'Could not load curriculum.', 'error');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not load curriculum.';
+      push(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -69,9 +89,10 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
       try {
         const n = cocNumberFromId(selectedCocId);
         const data = await getCurriculumDoc(n);
-        setDoc(data ? (JSON.parse(JSON.stringify(data)) as CurriculumDoc) : emptyCoc(`COC ${n}`));
-      } catch (e: any) {
-        push(e?.message ?? 'Could not load COC doc.', 'error');
+        setDoc(data ? cloneCoc(data) : emptyCoc(`COC ${n}`));
+      } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : 'Could not load COC doc.';
+        push(message, 'error');
       } finally {
         setLoading(false);
       }
@@ -94,8 +115,9 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
       await adminUpsertCurriculumDoc(selectedNumber, doc);
       push('COC saved.', 'success');
       await refresh();
-    } catch (e: any) {
-      push(e?.message ?? 'Could not save COC.', 'error');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not save COC.';
+      push(message, 'error');
     } finally {
       setSaving(false);
     }
@@ -110,32 +132,39 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
       push('COC deleted.', 'success');
       setDoc(null);
       await refresh();
-    } catch (e: any) {
-      push(e?.message ?? 'Could not delete COC.', 'error');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not delete COC.';
+      push(message, 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const updateLo = (idx: number, patch: any) => {
-    if (!doc) return;
-    const los = Array.isArray((doc as any).learning_outcomes) ? [...(doc as any).learning_outcomes] : [];
-    los[idx] = { ...(los[idx] ?? {}), ...patch };
-    setDoc({ ...(doc as any), learning_outcomes: los });
+  const updateLo = (idx: number, patch: Partial<LearningOutcome>) => {
+    setDoc((prev) => {
+      if (!prev) return prev;
+      const learningOutcomes = [...prev.learning_outcomes];
+      const current = learningOutcomes[idx] ?? emptyLearningOutcome(idx);
+      learningOutcomes[idx] = { ...current, ...patch };
+      return { ...prev, learning_outcomes: learningOutcomes };
+    });
   };
 
   const addLo = () => {
-    if (!doc) return;
-    const los = Array.isArray((doc as any).learning_outcomes) ? [...(doc as any).learning_outcomes] : [];
-    los.push({ lo_id: `lo${los.length + 1}`, title: 'New LO', video_id: '', image_url: '', content_text: '' });
-    setDoc({ ...(doc as any), learning_outcomes: los });
+    setDoc((prev) => {
+      if (!prev) return prev;
+      const learningOutcomes = [...prev.learning_outcomes, emptyLearningOutcome(prev.learning_outcomes.length)];
+      return { ...prev, learning_outcomes: learningOutcomes };
+    });
   };
 
   const removeLo = (idx: number) => {
-    if (!doc) return;
-    const los = Array.isArray((doc as any).learning_outcomes) ? [...(doc as any).learning_outcomes] : [];
-    los.splice(idx, 1);
-    setDoc({ ...(doc as any), learning_outcomes: los });
+    setDoc((prev) => {
+      if (!prev) return prev;
+      const learningOutcomes = [...prev.learning_outcomes];
+      learningOutcomes.splice(idx, 1);
+      return { ...prev, learning_outcomes: learningOutcomes };
+    });
   };
 
   return (
@@ -175,7 +204,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                     }`}
                   >
                     <div className="font-medium">{c.id}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">{c.data?.title}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{c.data.title}</div>
                   </button>
                 </li>
               ))}
@@ -216,8 +245,8 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
             <label className="mt-4 block text-sm">
               <div className="text-xs text-slate-500 dark:text-slate-400">COC title</div>
               <input
-                value={(doc as any).title ?? ''}
-                onChange={(e) => setDoc({ ...(doc as any), title: e.target.value })}
+                value={doc.title}
+                onChange={(e) => setDoc({ ...doc, title: e.target.value })}
                 className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
               />
             </label>
@@ -233,10 +262,10 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
             </div>
 
             <div className="mt-3 space-y-3">
-              {(Array.isArray((doc as any).learning_outcomes) ? (doc as any).learning_outcomes : []).map((lo: any, idx: number) => (
-                <div key={`${idx}-${lo?.lo_id ?? 'lo'}`} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+              {doc.learning_outcomes.map((lo, idx) => (
+                <div key={`${idx}-${lo.lo_id || 'lo'}`} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="text-sm font-medium">{lo?.title || `LO ${idx + 1}`}</div>
+                    <div className="text-sm font-medium">{lo.title || `LO ${idx + 1}`}</div>
                     <button
                       onClick={() => removeLo(idx)}
                       className="rounded-md border border-rose-200 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-200 dark:hover:bg-rose-950/30"
@@ -249,7 +278,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                     <label className="text-sm">
                       <div className="text-xs text-slate-500 dark:text-slate-400">lo_id</div>
                       <input
-                        value={lo?.lo_id ?? ''}
+                        value={lo.lo_id}
                         onChange={(e) => updateLo(idx, { lo_id: e.target.value })}
                         className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
                       />
@@ -257,7 +286,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                     <label className="text-sm">
                       <div className="text-xs text-slate-500 dark:text-slate-400">title</div>
                       <input
-                        value={lo?.title ?? ''}
+                        value={lo.title}
                         onChange={(e) => updateLo(idx, { title: e.target.value })}
                         className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
                       />
@@ -265,7 +294,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                     <label className="text-sm">
                       <div className="text-xs text-slate-500 dark:text-slate-400">YouTube video id</div>
                       <input
-                        value={lo?.video_id ?? ''}
+                        value={lo.video_id}
                         onChange={(e) => updateLo(idx, { video_id: e.target.value })}
                         className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
                       />
@@ -273,7 +302,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                     <label className="text-sm">
                       <div className="text-xs text-slate-500 dark:text-slate-400">Image URL (Imgur/Drive public link)</div>
                       <input
-                        value={lo?.image_url ?? ''}
+                        value={lo.image_url ?? ''}
                         onChange={(e) => updateLo(idx, { image_url: e.target.value })}
                         className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
                       />
@@ -283,7 +312,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                   <label className="mt-3 block text-sm">
                     <div className="text-xs text-slate-500 dark:text-slate-400">Content (Markdown)</div>
                     <textarea
-                      value={lo?.content_text ?? ''}
+                      value={lo.content_text}
                       onChange={(e) => updateLo(idx, { content_text: e.target.value })}
                       rows={6}
                       className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs dark:border-slate-800 dark:bg-slate-950"
@@ -291,7 +320,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                   </label>
                 </div>
               ))}
-              {(Array.isArray((doc as any).learning_outcomes) ? (doc as any).learning_outcomes : []).length === 0 ? (
+              {doc.learning_outcomes.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-800">
                   No learning outcomes yet. Click “Add LO”.
                 </div>

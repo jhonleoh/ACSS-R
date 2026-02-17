@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocs,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -56,7 +57,18 @@ export async function updateUserTheme(uid: string, theme: ThemeMode) {
 
 export async function updateUserCurrentCoc(uid: string, current_coc: number) {
   const ref = doc(db, 'users', uid);
-  await updateDoc(ref, { current_coc });
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const rawExisting = snap.exists() ? Number((snap.data() as Partial<UserProfile>).current_coc ?? 1) : 1;
+    const existing = Number.isFinite(rawExisting) ? rawExisting : 1;
+    if (!snap.exists()) {
+      tx.set(ref, { current_coc }, { merge: true });
+      return;
+    }
+    if (current_coc > existing) {
+      tx.update(ref, { current_coc });
+    }
+  });
 }
 
 export async function writeProgress(uid: string, progress: Omit<ProgressDoc, 'timestamp'>) {

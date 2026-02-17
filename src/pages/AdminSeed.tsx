@@ -4,15 +4,18 @@ import Navbar from '../components/Navbar';
 import { useToast } from '../contexts/ToastContext';
 import { db } from '../firebase';
 import { doc, setDoc } from 'firebase/firestore';
+import { hashAnswer } from '../lib/utils';
 
 function sampleQuestions(prefix: string) {
   // 20 simple placeholder questions. Replace with TESDA-aligned items.
   const qs = Array.from({ length: 20 }).map((_, i) => {
     const n = i + 1;
+    const options = ['Option A', 'Option B', 'Option C', 'Option D'];
+    const correctIndex = i % 4;
     return {
       q_text: `${prefix} Sample Question ${n}: Choose the best answer.`,
-      options: ['Option A', 'Option B', 'Option C', 'Option D'],
-      correct_index: (i % 4),
+      options,
+      correct_hash: hashAnswer(options[correctIndex] ?? ''),
     };
   });
   return qs;
