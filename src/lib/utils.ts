@@ -1,0 +1,38 @@
+export function cocDocId(cocNumber: number) {
+  return `coc_${cocNumber}`;
+}
+
+export function loKey(cocNumber: number, loId: string) {
+  // Firestore doc ids for quizzes/progress. Example: coc1_lo1
+  return `coc${cocNumber}_${loId}`;
+}
+
+export function parseCocNumberFromDocId(docId: string): number | null {
+  const m = docId.match(/^coc_(\d+)$/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function clamp(n: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, n));
+}
+
+export function percent(part: number, total: number) {
+  if (total <= 0) return 0;
+  return Math.round((part / total) * 100);
+}
+
+export function safeNumber(input: string | undefined, fallback: number) {
+  if (!input) return fallback;
+  const n = Number(input);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export function adminEmailList(): string[] {
+  const raw = (import.meta.env.VITE_ADMIN_EMAILS as string | undefined) ?? '';
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}

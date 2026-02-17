@@ -1,0 +1,246 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import Navbar from '../components/Navbar';
+import Sidebar, { CocNavItem } from '../components/Sidebar';
+import LoadingSpinner from '../components/LoadingSpinner';
+import ProgressBar from '../components/ProgressBar';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { getAllCurriculumDocs, getAllProgress } from '../lib/firestore';
+import type { ProgressDoc } from '../lib/types';
+import { loKey, percent, safeNumber } from '../lib/utils';
+import clsx from 'clsx';
+
+export default function DashboardPage() {
+  const { user, profile } = useAuth();
+  const { push } = useToast();
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [curriculum, setCurriculum] = useState<CocNavItem[] | null>(null);
+  const [progressMap, setProgressMap] = useState<Record<string, ProgressDoc>>({});
+  const [selectedCoc, setSelectedCoc] = useState<number>(1);
+
+  useEffect(() => {
+    // Keep selected coc aligned with user progress
+    if (profile?.current_coc) {
+      setSelectedCoc((prev) => Math.min(Math.max(prev, 1), profile.current_coc));
+    }
+  }, [profile?.current_coc]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const docs = await getAllCurriculumDocs();
+        if (cancelled) return;
+        const items: CocNavItem[] = docs.map((x) => ({
+          id: x.id,
+          data: x.data,
+          cocNumber: safeNumber(x.id.replace('coc_', ''), 0),
+        }));
+        setCurriculum(items);
+
+        // Default selected COC: user's current_coc (if exists), else first.
+        if (profile?.current_coc) {
+          setSelectedCoc(profile.current_coc);
+        } else if (items.length > 0) {
+          setSelectedCoc(items[0]!.cocNumber);
+        }
+      } catch {
+        push('Could not load curriculum. Check Firestore rules and data.', 'error');
+        setCurriculum([]);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!user) return;
+
+    (async () => {
+      try {
+        const all = await getAllProgress(user.uid);
+        if (cancelled) return;
+        const map: Record<string, ProgressDoc> = {};
+        for (const p of all) map[p.lo_id] = p;
+        setProgressMap(map);
+      } catch {
+        // Not fatal
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const currentCoc = profile?.current_coc ?? 1;
+
+  const selected = useMemo(() => {
+    const items = curriculum ?? [];
+    return items.find((x) => x.cocNumber === selectedCoc) ?? items[0] ?? null;
+  }, [curriculum, selectedCoc]);
+
+  const cocCompletionPercent = useMemo(() => {
+    const total = curriculum?.length ?? 0;
+    const completed = Math.max(0, Math.min(currentCoc - 1, total));
+    return percent(completed, total);
+  }, [curriculum?.length, currentCoc]);
+
+  if (!curriculum || !selected) {
+    return (
+      <div className="min-h-screen">
+        <Navbar />
+        <LoadingSpinner label="Loading dashboard…" />
+      </div>
+    );
+  }
+
+  const lockedSelected = selected.cocNumber > currentCoc;
+
+  return (
+    <div className="min-h-screen">
+      <Navbar onMenu={() => setSidebarOpen(true)} />
+      <div className="mx-auto flex max-w-7xl">
+        <Sidebar
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          items={curriculum}
+          currentCoc={currentCoc}
+          selectedCoc={selected.cocNumber}
+          onSelect={(n) => setSelectedCoc(n)}
+        />
+
+        <main className="flex-1 px-4 py-6">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="md:col-span-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+                <div className="text-sm text-slate-500 dark:text-slate-400">Selected module</div>
+                <div className="mt-1 text-xl font-semibold">
+                  COC {selected.cocNumber}: {selected.data.title}
+                </div>
+                <div className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                  Choose a Learning Outcome below. Assessments are 20 items each.
+                </div>
+
+                {lockedSelected ? (
+                  <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
+                    This COC is locked. Complete the previous COC first.
+                  </div>
+                ) : null}
+
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {selected.data.learning_outcomes.map((lo) => {
+                    const key = loKey(selected.cocNumber, lo.lo_id);
+                    const p = progressMap[key];
+                    const passed = Boolean(p?.passed);
+                    const score = typeof p?.score === 'number' ? p.score : null;
+
+                    return (
+                      <div
+                        key={lo.lo_id}
+                        className={clsx(
+                          'rounded-xl border p-4',
+                          'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950',
+                          lockedSelected && 'opacity-50'
+                        )}
+                      >
+                        <div className="text-sm font-semibold">{lo.title}</div>
+                        <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{key}</div>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {passed ? (
+                            <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100">
+                              Passed
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                              Not passed
+                            </span>
+                          )}
+                          {score !== null ? (
+                            <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                              Score: {score}/20
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                          <Link
+                            to={`/coc/${selected.cocNumber}/lo/${lo.lo_id}`}
+                            onClick={(e) => {
+                              if (lockedSelected) e.preventDefault();
+                            }}
+                            className={clsx(
+                              'inline-flex items-center justify-center rounded-md border px-3 py-2 text-sm',
+                              'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900',
+                              lockedSelected && 'pointer-events-none'
+                            )}
+                          >
+                            Open lesson
+                          </Link>
+                          <Link
+                            to={`/quiz/${selected.cocNumber}/${lo.lo_id}`}
+                            onClick={(e) => {
+                              if (lockedSelected) e.preventDefault();
+                            }}
+                            className={clsx(
+                              'inline-flex items-center justify-center rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-95 dark:bg-slate-100 dark:text-slate-950',
+                              lockedSelected && 'pointer-events-none opacity-60'
+                            )}
+                          >
+                            Take quiz
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+                <div className="text-sm font-semibold">Progress Tracker</div>
+                <div className="mt-3">
+                  <ProgressBar value={cocCompletionPercent} label="COCs completed" />
+                </div>
+                <div className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+                  Current unlocked COC: <span className="font-medium">COC {currentCoc}</span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+                <div className="text-sm font-semibold">Cost-Saving Mode</div>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+                  <li>Static assets served via Cloudflare Pages CDN (unlimited bandwidth).</li>
+                  <li>Videos streamed via YouTube embeds (no Firebase Storage).</li>
+                  <li>Images should be Imgur/Drive links stored as URLs in Firestore.</li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+                <div className="text-sm font-semibold">Need admin tools?</div>
+                <div className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                  If you are an admin, you can seed sample curriculum and quizzes.
+                </div>
+                <Link
+                  to="/admin/seed"
+                  className="mt-3 inline-flex w-full items-center justify-center rounded-md border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+                >
+                  Open Admin Seeder
+                </Link>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
