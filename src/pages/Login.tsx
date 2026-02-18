@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import Wordmark from '../components/Wordmark';
 
 export default function LoginPage() {
   const { user, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
@@ -79,9 +80,7 @@ export default function LoginPage() {
         <aside className="relative hidden overflow-hidden bg-gradient-to-br from-sky-600 via-cyan-600 to-teal-600 p-8 text-white lg:block">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.25),transparent_40%),radial-gradient(circle_at_80%_70%,rgba(255,255,255,0.2),transparent_45%)]" />
           <div className="relative z-10 flex h-full flex-col">
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 text-lg font-extrabold backdrop-blur-sm">
-              A
-            </div>
+            <Wordmark size="md" tone="light" />
             <h1 className="mt-8 text-4xl font-bold leading-tight">
               Skill up with focused modules.
             </h1>
@@ -101,10 +100,13 @@ export default function LoginPage() {
 
         <section className="p-6 sm:p-8">
           <div className="text-center lg:text-left">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-cyan-500 text-lg font-bold text-white shadow-sm shadow-sky-900/20 lg:mx-0 lg:hidden">
-              A
-            </div>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">Welcome to ACSS-R</h2>
+            <Wordmark
+              size="md"
+              align="center"
+              tagline="Assessment and Competency Skills Reviewer"
+              className="mx-auto lg:mx-0 lg:items-start lg:text-left"
+            />
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">Welcome back</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
               Sign in to access modules, lessons, and assessments.
             </p>

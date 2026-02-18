@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
 import { MenuIcon, MoonIcon, SunIcon } from './Icons';
+import Wordmark from './Wordmark';
 
 export default function Navbar({ onMenu }: { onMenu?: () => void }) {
   const { user, profile, logout, resetPassword } = useAuth();
@@ -71,17 +72,7 @@ export default function Navbar({ onMenu }: { onMenu?: () => void }) {
           >
             <MenuIcon className="h-5 w-5" />
           </button>
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-cyan-500 text-sm font-bold text-white shadow-sm shadow-sky-900/20 dark:from-sky-500 dark:to-cyan-400">
-              A
-            </div>
-            <div>
-              <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">ACSS-R</div>
-              <div className="hidden text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 sm:block">
-                Competency Reviewer
-              </div>
-            </div>
-          </div>
+          <Wordmark size="sm" tagline="Competency Reviewer" />
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">

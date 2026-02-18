@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import clsx from 'clsx';
 import type { CurriculumDoc } from '../lib/types';
 import { LockIcon } from './Icons';
+import Wordmark from './Wordmark';
 
 export type CocNavItem = {
   cocNumber: number;
@@ -137,11 +138,9 @@ export default function Sidebar({
           )}
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-cyan-500 text-[10px] font-bold text-white">
-                A
-              </div>
-              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Navigation</div>
+            <div>
+              <Wordmark size="sm" />
+              <div className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">Navigation</div>
             </div>
             <button
               onClick={onClose}
