@@ -21,6 +21,7 @@ export default function LearningOutcomePage() {
   const [curriculum, setCurriculum] = useState<CurriculumDoc | null>(null);
   const [lo, setLo] = useState<LearningOutcome | null>(null);
   const [progress, setProgress] = useState<ProgressDoc | null>(null);
+  const [checkedCount, setCheckedCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +77,10 @@ export default function LearningOutcomePage() {
     };
   }, [user, cocNumber, loId]);
 
+  useEffect(() => {
+    setCheckedCount(0);
+  }, [loId]);
+
   if (!curriculum || !lo) {
     return (
       <div className="min-h-screen">
@@ -86,6 +91,18 @@ export default function LearningOutcomePage() {
   }
 
   const youtubeUrl = `https://www.youtube-nocookie.com/embed/${lo.video_id}`;
+  const criteriaList = (lo.practical_criteria ?? '')
+    .split('\n')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  const allChecked = criteriaList.length > 0 && checkedCount === criteriaList.length;
+  const shouldBlockQuizStart = !progress && criteriaList.length > 0 && !allChecked;
+
+  const handleQuizStartAttempt = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!shouldBlockQuizStart) return;
+    e.preventDefault();
+    alert('Please confirm all practical skills first.');
+  };
 
   return (
     <div className="min-h-screen">
@@ -112,7 +129,8 @@ export default function LearningOutcomePage() {
             </Link>
             <Link
               to={`/quiz/${cocNumber}/${lo.lo_id}`}
-              className="btn-primary"
+              onClick={handleQuizStartAttempt}
+              className={`btn-primary ${shouldBlockQuizStart ? 'cursor-not-allowed opacity-50' : ''}`}
             >
               <ClipboardIcon className="h-4 w-4" /> Take quiz
             </Link>
@@ -181,9 +199,33 @@ export default function LearningOutcomePage() {
                 )}
               </div>
 
+              {!progress && criteriaList.length > 0 ? (
+                <div className="mb-4 mt-4 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                  <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Practical Skills Check
+                  </div>
+                  <div className="space-y-2">
+                    {criteriaList.map((item, index) => (
+                      <label key={index} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
+                        <input
+                          type="checkbox"
+                          className="mt-1 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                          onChange={(e) => {
+                            if (e.target.checked) setCheckedCount((c) => c + 1);
+                            else setCheckedCount((c) => c - 1);
+                          }}
+                        />
+                        <span>{item}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               <Link
                 to={`/quiz/${cocNumber}/${lo.lo_id}`}
-                className="btn-primary mt-4 w-full"
+                onClick={handleQuizStartAttempt}
+                className={`btn-primary mt-4 w-full ${shouldBlockQuizStart ? 'cursor-not-allowed opacity-50' : ''}`}
               >
                 {progress ? 'Retake Quiz' : 'Start Quiz'}
               </Link>
@@ -207,7 +249,11 @@ export default function LearningOutcomePage() {
           <Link to="/dashboard" className="btn-soft flex-1">
             <ArrowLeftIcon className="h-4 w-4" /> Back
           </Link>
-          <Link to={`/quiz/${cocNumber}/${lo.lo_id}`} className="btn-primary flex-1">
+          <Link
+            to={`/quiz/${cocNumber}/${lo.lo_id}`}
+            onClick={handleQuizStartAttempt}
+            className={`btn-primary flex-1 ${shouldBlockQuizStart ? 'cursor-not-allowed opacity-50' : ''}`}
+          >
             <ClipboardIcon className="h-4 w-4" /> Quiz
           </Link>
         </div>

@@ -301,6 +301,16 @@ export default function QuizPage() {
             <div className="mt-2 text-xs text-slate-400 dark:text-slate-500">
               Review mode: your answer is marked, correct answers are highlighted in green.
             </div>
+            {!result.passed ? (
+              <div className="mt-4">
+                <Link
+                  to={`/coc/${cocNumber}/lo/${loId}`}
+                  className="btn-soft inline-flex w-full justify-center text-center"
+                >
+                  Review Learning Material
+                </Link>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

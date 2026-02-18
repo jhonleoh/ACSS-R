@@ -82,10 +82,12 @@ export default function LoginPage() {
           <div className="relative z-10 flex h-full flex-col">
             <Wordmark size="md" tone="light" tagline={FULL_APP_NAME} />
             <h1 className="mt-8 text-4xl font-bold leading-tight">
-              Build job-ready ACSS NCII skills.
+              Master the CSS NC II Core Competencies.
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">
-              ACSS-R organizes learning outcomes, lessons, and quizzes for the Android-based Computer Systems Servicing NCII track so students can progress by competency.
+              Your comprehensive reviewer for Computer Systems Servicing.
+              Track your progress through Install, Configure, Setup, and Maintain modules
+              aligned with the latest TESDA Training Regulations.
             </p>
             <div className="mt-8 space-y-3 text-sm">
               <div className="rounded-xl bg-white/15 px-3 py-2 backdrop-blur-sm">Track module completion in real-time</div>

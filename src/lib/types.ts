@@ -25,6 +25,7 @@ export type LearningOutcome = {
   video_id: string; // YouTube video id
   content_text: string; // Markdown recommended
   image_url?: string; // External link (Imgur/Drive)
+  practical_criteria?: string;
 };
 
 export type CurriculumDoc = {

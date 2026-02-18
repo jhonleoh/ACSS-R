@@ -309,6 +309,19 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                         className="input-field"
                       />
                     </label>
+
+                    <div className="col-span-2 mt-3">
+                      <label className="text-sm">
+                        <div className="field-label mb-1">Practical Checklist Items (One item per line)</div>
+                        <textarea
+                          value={lo.practical_criteria ?? ''}
+                          onChange={(e) => updateLo(idx, { practical_criteria: e.target.value })}
+                          rows={4}
+                          placeholder={'e.g.\nI have prepared the tools.\nI have performed safety checks.'}
+                          className="input-field font-mono text-xs"
+                        />
+                      </label>
+                    </div>
                   </div>
 
                   <label className="mt-3 block text-sm">
