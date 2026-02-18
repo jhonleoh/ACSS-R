@@ -1,18 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
 import { MenuIcon, MoonIcon, SunIcon } from './Icons';
-import Wordmark from './Wordmark';
+import Wordmark, { FULL_APP_NAME } from './Wordmark';
 
 export default function Navbar({ onMenu }: { onMenu?: () => void }) {
-  const { user, profile, logout, resetPassword } = useAuth();
+  const { user, profile, logout, resetPassword, isAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { push } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const inAdminView = location.pathname.startsWith('/admin');
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -72,10 +76,20 @@ export default function Navbar({ onMenu }: { onMenu?: () => void }) {
           >
             <MenuIcon className="h-5 w-5" />
           </button>
-          <Wordmark size="sm" tagline="Competency Reviewer" />
+          <Wordmark size="sm" tagline={FULL_APP_NAME} taglineClassName="hidden sm:block" />
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {user && isAdmin ? (
+            <button
+              onClick={() => navigate(inAdminView ? '/dashboard' : '/admin')}
+              className="btn-soft hidden h-9 px-2.5 py-0 text-xs sm:inline-flex sm:h-auto sm:px-3.5 sm:py-2.5 sm:text-sm"
+              aria-label={inAdminView ? 'Switch to user dashboard' : 'Switch to admin dashboard'}
+            >
+              {inAdminView ? 'User Dashboard' : 'Admin Dashboard'}
+            </button>
+          ) : null}
+
           <button
             onClick={toggleTheme}
             className="btn-soft h-9 w-9 px-0 py-0 text-slate-500 sm:h-auto sm:w-auto sm:px-3.5 sm:py-2.5"
@@ -113,6 +127,25 @@ export default function Navbar({ onMenu }: { onMenu?: () => void }) {
                   </div>
 
                   <div className="mx-2 border-t border-slate-100 dark:border-slate-800/80" />
+
+                  {isAdmin ? (
+                    <button
+                      onClick={() => {
+                        setMenuOpen(false);
+                        navigate(inAdminView ? '/dashboard' : '/admin');
+                      }}
+                      className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-sky-700 transition-colors hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-900/25"
+                    >
+                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                        <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+                        <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+                        <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+                        <rect x="8" y="8" width="8" height="8" rx="1" />
+                      </svg>
+                      {inAdminView ? 'Switch to User Dashboard' : 'Switch to Admin Dashboard'}
+                    </button>
+                  ) : null}
 
                   {/* Change Password */}
                   <button

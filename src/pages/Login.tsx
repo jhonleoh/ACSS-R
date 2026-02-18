@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import Wordmark from '../components/Wordmark';
+import Wordmark, { FULL_APP_NAME } from '../components/Wordmark';
 
 export default function LoginPage() {
   const { user, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
@@ -80,12 +80,12 @@ export default function LoginPage() {
         <aside className="relative hidden overflow-hidden bg-gradient-to-br from-sky-600 via-cyan-600 to-teal-600 p-8 text-white lg:block">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.25),transparent_40%),radial-gradient(circle_at_80%_70%,rgba(255,255,255,0.2),transparent_45%)]" />
           <div className="relative z-10 flex h-full flex-col">
-            <Wordmark size="md" tone="light" />
+            <Wordmark size="md" tone="light" tagline={FULL_APP_NAME} />
             <h1 className="mt-8 text-4xl font-bold leading-tight">
-              Skill up with focused modules.
+              Build job-ready ACSS NCII skills.
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">
-              ACSS-R keeps learning outcomes, quizzes, and progress in one place so students can move through competencies with clear milestones.
+              ACSS-R organizes learning outcomes, lessons, and quizzes for the Android-based Computer Systems Servicing NCII track so students can progress by competency.
             </p>
             <div className="mt-8 space-y-3 text-sm">
               <div className="rounded-xl bg-white/15 px-3 py-2 backdrop-blur-sm">Track module completion in real-time</div>
@@ -93,7 +93,7 @@ export default function LoginPage() {
               <div className="rounded-xl bg-white/15 px-3 py-2 backdrop-blur-sm">Unlock the next COC only after mastery</div>
             </div>
             <div className="mt-auto pt-8 text-xs text-white/80">
-              Assessment and Competency Skills Reviewer
+              {FULL_APP_NAME}
             </div>
           </div>
         </aside>
@@ -103,12 +103,12 @@ export default function LoginPage() {
             <Wordmark
               size="md"
               align="center"
-              tagline="Assessment and Competency Skills Reviewer"
+              tagline={FULL_APP_NAME}
               className="mx-auto lg:mx-0 lg:items-start lg:text-left"
             />
             <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">Welcome back</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-              Sign in to access modules, lessons, and assessments.
+              Sign in to access Android-based Computer Systems Servicing NCII modules, lessons, and competency assessments.
             </p>
           </div>
 
@@ -216,7 +216,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-8 text-center text-[11px] leading-relaxed text-slate-400 dark:text-slate-500 lg:text-left">
-            By using ACSS-R, you agree this is a reviewer tool and not an official TESDA system.
+            ACSS-R is a learning support app for {FULL_APP_NAME} and is not an official TESDA system.
           </div>
         </section>
       </div>

@@ -1,6 +1,8 @@
 import React from 'react';
 import clsx from 'clsx';
 
+export const FULL_APP_NAME = 'Android-based Computer Systems Servicing NCII';
+
 type WordmarkSize = 'sm' | 'md' | 'lg';
 type WordmarkTone = 'brand' | 'light' | 'dark';
 
@@ -31,6 +33,7 @@ const subtitleToneClass: Record<WordmarkTone, string> = {
 export default function Wordmark({
   name = 'ACSS-R',
   tagline,
+  taglineClassName,
   size = 'md',
   tone = 'brand',
   align = 'left',
@@ -38,6 +41,7 @@ export default function Wordmark({
 }: {
   name?: string;
   tagline?: string;
+  taglineClassName?: string;
   size?: WordmarkSize;
   tone?: WordmarkTone;
   align?: 'left' | 'center';
@@ -61,7 +65,14 @@ export default function Wordmark({
         {name}
       </span>
       {tagline ? (
-        <span className={clsx('mt-1.5 uppercase font-medium tracking-[0.16em]', subtitleSizeClass[size], subtitleToneClass[tone])}>
+        <span
+          className={clsx(
+            'mt-1.5 max-w-[42ch] font-medium leading-tight tracking-[0.03em]',
+            subtitleSizeClass[size],
+            subtitleToneClass[tone],
+            taglineClassName
+          )}
+        >
           {tagline}
         </span>
       ) : null}
