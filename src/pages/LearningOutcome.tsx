@@ -21,7 +21,8 @@ export default function LearningOutcomePage() {
   const [curriculum, setCurriculum] = useState<CurriculumDoc | null>(null);
   const [lo, setLo] = useState<LearningOutcome | null>(null);
   const [progress, setProgress] = useState<ProgressDoc | null>(null);
-  const [checkedCount, setCheckedCount] = useState(0);
+  const [criteriaChecks, setCriteriaChecks] = useState<boolean[]>([]);
+  const [skillsModalOpen, setSkillsModalOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,8 +79,13 @@ export default function LearningOutcomePage() {
   }, [user, cocNumber, loId]);
 
   useEffect(() => {
-    setCheckedCount(0);
-  }, [loId]);
+    const list = (lo?.practical_criteria ?? '')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+    setCriteriaChecks(list.map(() => false));
+    setSkillsModalOpen(false);
+  }, [loId, lo?.practical_criteria]);
 
   if (!curriculum || !lo) {
     return (
@@ -95,13 +101,28 @@ export default function LearningOutcomePage() {
     .split('\n')
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
+  const checkedCount = criteriaChecks.filter(Boolean).length;
   const allChecked = criteriaList.length > 0 && checkedCount === criteriaList.length;
-  const shouldBlockQuizStart = !progress && criteriaList.length > 0 && !allChecked;
+  const requiresSkillsConfirmation = !progress && criteriaList.length > 0;
 
-  const handleQuizStartAttempt = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!shouldBlockQuizStart) return;
+  const handleAssessmentStartAttempt = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!requiresSkillsConfirmation || allChecked) return;
     e.preventDefault();
-    alert('Please confirm all practical skills first.');
+    setSkillsModalOpen(true);
+  };
+
+  const updateCriteriaCheck = (index: number, checked: boolean) => {
+    setCriteriaChecks((prev) => {
+      const next = prev.length === criteriaList.length ? [...prev] : criteriaList.map(() => false);
+      next[index] = checked;
+      return next;
+    });
+  };
+
+  const proceedToAssessment = () => {
+    if (!allChecked) return;
+    setSkillsModalOpen(false);
+    navigate(`/quiz/${cocNumber}/${lo.lo_id}`);
   };
 
   return (
@@ -116,7 +137,7 @@ export default function LearningOutcomePage() {
             </div>
             <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:text-3xl">{lo.title}</h1>
             <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-              Review the lesson content, then take the quiz to unlock your next module.
+              Review the lesson content, then start the assessment to unlock your next module.
             </p>
           </div>
 
@@ -129,10 +150,10 @@ export default function LearningOutcomePage() {
             </Link>
             <Link
               to={`/quiz/${cocNumber}/${lo.lo_id}`}
-              onClick={handleQuizStartAttempt}
-              className={`btn-primary ${shouldBlockQuizStart ? 'cursor-not-allowed opacity-50' : ''}`}
+              onClick={handleAssessmentStartAttempt}
+              className="btn-primary"
             >
-              <ClipboardIcon className="h-4 w-4" /> Take quiz
+              <ClipboardIcon className="h-4 w-4" /> {progress ? 'Retake Assessment' : 'Start Assessment'}
             </Link>
           </div>
         </div>
@@ -194,40 +215,17 @@ export default function LearningOutcomePage() {
                   </div>
                 ) : (
                   <div className="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-400 dark:bg-slate-800/50 dark:text-slate-500">
-                    No attempt yet. Take the quiz to get started.
+                    No attempt yet. Start the assessment to get started.
                   </div>
                 )}
               </div>
 
-              {!progress && criteriaList.length > 0 ? (
-                <div className="mb-4 mt-4 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-                  <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    Practical Skills Check
-                  </div>
-                  <div className="space-y-2">
-                    {criteriaList.map((item, index) => (
-                      <label key={index} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
-                        <input
-                          type="checkbox"
-                          className="mt-1 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
-                          onChange={(e) => {
-                            if (e.target.checked) setCheckedCount((c) => c + 1);
-                            else setCheckedCount((c) => c - 1);
-                          }}
-                        />
-                        <span>{item}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-
               <Link
                 to={`/quiz/${cocNumber}/${lo.lo_id}`}
-                onClick={handleQuizStartAttempt}
-                className={`btn-primary mt-4 w-full ${shouldBlockQuizStart ? 'cursor-not-allowed opacity-50' : ''}`}
+                onClick={handleAssessmentStartAttempt}
+                className="btn-primary mt-4 w-full"
               >
-                {progress ? 'Retake Quiz' : 'Start Quiz'}
+                {progress ? 'Retake Assessment' : 'Start Assessment'}
               </Link>
             </div>
 
@@ -251,13 +249,76 @@ export default function LearningOutcomePage() {
           </Link>
           <Link
             to={`/quiz/${cocNumber}/${lo.lo_id}`}
-            onClick={handleQuizStartAttempt}
-            className={`btn-primary flex-1 ${shouldBlockQuizStart ? 'cursor-not-allowed opacity-50' : ''}`}
+            onClick={handleAssessmentStartAttempt}
+            className="btn-primary flex-1"
           >
-            <ClipboardIcon className="h-4 w-4" /> Quiz
+            <ClipboardIcon className="h-4 w-4" /> Start Assessment
           </Link>
         </div>
       </div>
+
+      {skillsModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="Close practical skills confirmation"
+            className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+            onClick={() => setSkillsModalOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="practical-skills-title"
+            className="surface-card relative z-10 w-full max-w-xl p-5 sm:p-6"
+          >
+            <h2 id="practical-skills-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              Practical Skills Check
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              Confirm that you already performed the required practical tasks before starting this assessment.
+            </p>
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+              NCII is skills-based. Reading lessons alone is not enough to pass the actual assessment. Practice the hands-on tasks first before proceeding.
+            </div>
+
+            <div className="mt-4 max-h-60 space-y-2 overflow-auto pr-1">
+              {criteriaList.map((item, index) => (
+                <label key={index} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(criteriaChecks[index])}
+                    className="mt-1 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                    onChange={(e) => updateCriteriaCheck(index, e.target.checked)}
+                  />
+                  <span>{item}</span>
+                </label>
+              ))}
+            </div>
+
+            <div className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">
+              Confirmed {checkedCount} of {criteriaList.length} items
+            </div>
+
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setSkillsModalOpen(false)}
+                className="btn-soft"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={proceedToAssessment}
+                disabled={!allChecked}
+                className="btn-primary disabled:opacity-60"
+              >
+                Confirm and Start Assessment
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

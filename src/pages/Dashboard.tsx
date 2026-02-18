@@ -10,7 +10,7 @@ import { getAllCurriculumDocs, getAllProgress } from '../lib/firestore';
 import type { ProgressDoc } from '../lib/types';
 import { loKey, percent, safeNumber, effectiveUnlockedCoc } from '../lib/utils';
 import clsx from 'clsx';
-import { BookOpenIcon, ClipboardIcon } from '../components/Icons';
+import { ClipboardIcon } from '../components/Icons';
 
 export default function DashboardPage() {
   const { user, profile } = useAuth();
@@ -234,7 +234,7 @@ export default function DashboardPage() {
                       COC {selected.cocNumber}: {selected.data.title}
                     </h2>
                     <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                      Choose a Learning Outcome below to study or take a quiz.
+                      Choose a Learning Outcome below to review and start the assessment flow.
                     </p>
                   </div>
                 </div>
@@ -293,31 +293,18 @@ export default function DashboardPage() {
                           ) : null}
                         </div>
 
-                        <div className="mt-4 flex gap-2">
+                        <div className="mt-4">
                           <Link
                             to={`/coc/${selected.cocNumber}/lo/${lo.lo_id}`}
                             onClick={(e) => {
                               if (lockedSelected) e.preventDefault();
                             }}
                             className={clsx(
-                              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
-                              'bg-slate-100 text-slate-600 hover:bg-slate-200 active:bg-slate-300 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600',
-                              lockedSelected && 'pointer-events-none'
-                            )}
-                          >
-                            <BookOpenIcon className="h-4 w-4" /> Lesson
-                          </Link>
-                          <Link
-                            to={`/quiz/${selected.cocNumber}/${lo.lo_id}`}
-                            onClick={(e) => {
-                              if (lockedSelected) e.preventDefault();
-                            }}
-                            className={clsx(
-                              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-600',
+                              'inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-600',
                               lockedSelected && 'pointer-events-none opacity-60'
                             )}
                           >
-                            <ClipboardIcon className="h-4 w-4" /> Quiz
+                            <ClipboardIcon className="h-4 w-4" /> Start Assessment
                           </Link>
                         </div>
                       </div>
