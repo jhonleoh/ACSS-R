@@ -26,21 +26,25 @@ body,
   body {
     font-family: var(--font-sans);
     @apply text-slate-800 antialiased dark:text-slate-200;
-    background-color: #eef4f5;
+    background-color: #f0f4f8;
     background-image:
-      radial-gradient(at 88% 0%, rgba(59, 130, 246, 0.17), transparent 56%),
-      radial-gradient(at 0% 94%, rgba(14, 165, 233, 0.12), transparent 62%),
-      linear-gradient(180deg, #f8fbfc 0%, #eef4f5 64%, #e7eff0 100%);
+      radial-gradient(at 88% 0%, rgba(59, 130, 246, 0.12), transparent 56%),
+      radial-gradient(at 0% 94%, rgba(14, 165, 233, 0.08), transparent 62%),
+      radial-gradient(at 50% 50%, rgba(99, 102, 241, 0.04), transparent 70%),
+      linear-gradient(180deg, #f8fafc 0%, #f0f4f8 64%, #e8eef3 100%);
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   .dark body {
-    background-color: #020617;
+    background-color: #0a0f1a;
     background-image:
-      radial-gradient(at 88% 0%, rgba(14, 165, 233, 0.2), transparent 58%),
-      radial-gradient(at 0% 94%, rgba(16, 185, 129, 0.14), transparent 62%),
-      linear-gradient(180deg, #071225 0%, #020617 66%, #030712 100%);
+      radial-gradient(at 88% 0%, rgba(14, 165, 233, 0.15), transparent 58%),
+      radial-gradient(at 0% 94%, rgba(16, 185, 129, 0.1), transparent 62%),
+      radial-gradient(at 50% 50%, rgba(99, 102, 241, 0.06), transparent 70%),
+      linear-gradient(180deg, #0f172a 0%, #0a0f1a 66%, #060a14 100%);
+    background-attachment: fixed;
   }
 
   h1,
@@ -50,7 +54,7 @@ body,
   h5,
   h6 {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   a {
@@ -67,8 +71,8 @@ body,
 
   /* Custom scrollbar */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
 
   ::-webkit-scrollbar-track {
@@ -76,15 +80,15 @@ body,
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply rounded-full bg-slate-300/80 dark:bg-slate-700/80;
+    @apply rounded-full bg-slate-300/60 dark:bg-slate-700/60;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-slate-400 dark:bg-slate-600;
+    @apply bg-slate-400/80 dark:bg-slate-600/80;
   }
 
   ::selection {
-    @apply bg-sky-200 text-sky-900 dark:bg-sky-800 dark:text-sky-100;
+    @apply bg-sky-200/80 text-sky-900 dark:bg-sky-800/80 dark:text-sky-100;
   }
 }
 
@@ -94,14 +98,14 @@ body,
   }
 
   .wordmark-text {
-    background-image: linear-gradient(120deg, #0f766e 0%, #0369a1 46%, #3730a3 100%);
+    background-image: linear-gradient(135deg, #0d9488 0%, #0284c7 50%, #4f46e5 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
   .dark .wordmark-text {
-    background-image: linear-gradient(120deg, #67e8f9 0%, #38bdf8 46%, #a5b4fc 100%);
+    background-image: linear-gradient(135deg, #5eead4 0%, #38bdf8 50%, #a5b4fc 100%);
   }
 
   .wordmark-subtitle {
@@ -113,31 +117,71 @@ body,
   }
 
   .surface-card {
-    @apply rounded-3xl border border-slate-200/70 bg-white/85 shadow-lg shadow-slate-900/[0.04] backdrop-blur-xl dark:border-slate-700/60 dark:bg-slate-900/70 dark:shadow-black/20;
+    @apply rounded-2xl border border-slate-200/60 bg-white/90 shadow-card backdrop-blur-xl
+           transition-shadow duration-300
+           dark:border-slate-700/50 dark:bg-slate-900/80 dark:shadow-card-dark;
   }
 
   .surface-card-soft {
-    @apply rounded-2xl border border-slate-200/60 bg-white/70 shadow-sm shadow-slate-900/[0.03] backdrop-blur-md dark:border-slate-700/50 dark:bg-slate-900/45;
+    @apply rounded-2xl border border-slate-200/50 bg-white/70 shadow-sm backdrop-blur-md
+           transition-all duration-300
+           dark:border-slate-700/40 dark:bg-slate-900/50;
+  }
+
+  .surface-card-interactive {
+    @apply surface-card cursor-pointer
+           hover:border-sky-200/80 hover:shadow-card-hover hover:shadow-sky-100/30
+           dark:hover:border-sky-800/50 dark:hover:shadow-sky-950/20;
   }
 
   .section-tag {
-    @apply inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-200;
+    @apply inline-flex items-center gap-1.5 rounded-full bg-sky-50/80 px-3 py-1.5 text-xs font-semibold text-sky-700
+           ring-1 ring-sky-100/80
+           dark:bg-sky-900/30 dark:text-sky-300 dark:ring-sky-800/40;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-sky-900/15 transition-all hover:bg-sky-700 active:scale-[0.99] active:bg-sky-800 disabled:pointer-events-none disabled:opacity-60 dark:bg-sky-500 dark:hover:bg-sky-400 dark:active:bg-sky-500;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl
+           bg-gradient-to-r from-sky-600 to-sky-500
+           px-5 py-2.5 text-sm font-semibold text-white
+           shadow-md shadow-sky-600/20
+           transition-all duration-200
+           hover:from-sky-700 hover:to-sky-600 hover:shadow-lg hover:shadow-sky-600/25
+           active:scale-[0.98] active:shadow-sm
+           disabled:pointer-events-none disabled:opacity-60
+           dark:from-sky-500 dark:to-cyan-500 dark:shadow-sky-500/15
+           dark:hover:from-sky-400 dark:hover:to-cyan-400;
   }
 
   .btn-soft {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200 active:bg-slate-300 dark:bg-slate-800/90 dark:text-slate-200 dark:hover:bg-slate-700 dark:active:bg-slate-600;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl
+           bg-slate-100/80 px-4 py-2.5 text-sm font-medium text-slate-700
+           ring-1 ring-slate-200/50
+           transition-all duration-200
+           hover:bg-slate-200/80 hover:ring-slate-300/50
+           active:scale-[0.98] active:bg-slate-300/60
+           dark:bg-slate-800/80 dark:text-slate-200 dark:ring-slate-700/50
+           dark:hover:bg-slate-700/80 dark:active:bg-slate-600/60;
   }
 
   .btn-link {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium text-sky-700 transition-colors hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/35;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-sky-700
+           transition-all duration-200
+           hover:bg-sky-50/80
+           dark:text-sky-300 dark:hover:bg-sky-950/30;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl
+           px-4 py-2.5 text-sm font-medium text-rose-600
+           transition-all duration-200
+           hover:bg-rose-50/80
+           disabled:opacity-60
+           dark:text-rose-400 dark:hover:bg-rose-950/30;
   }
 
   .field-label {
-    @apply mb-1.5 block text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400;
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400;
   }
 
   .prose-learning {
@@ -175,7 +219,15 @@ body,
   }
 
   .prose-learning li {
-    @apply my-1;
+    @apply my-1.5;
+  }
+
+  .prose-learning ul li {
+    @apply list-disc;
+  }
+
+  .prose-learning ol li {
+    @apply list-decimal;
   }
 
   .prose-learning code {
@@ -192,11 +244,14 @@ body,
   }
 
   .prose-learning blockquote {
-    @apply my-4 border-l-4 border-sky-300 pl-4 italic text-slate-500 dark:border-sky-700 dark:text-slate-400;
+    @apply my-4 rounded-r-lg border-l-4 border-sky-300 bg-sky-50/50 py-2 pl-4 pr-3 italic text-slate-600
+           dark:border-sky-700 dark:bg-sky-950/20 dark:text-slate-400;
   }
 
   .prose-learning a {
-    @apply font-medium text-sky-600 underline decoration-sky-300 underline-offset-2 hover:text-sky-700 dark:text-sky-400 dark:decoration-sky-700 dark:hover:text-sky-300;
+    @apply font-medium text-sky-600 underline decoration-sky-300/60 underline-offset-2
+           transition-colors hover:text-sky-700 hover:decoration-sky-400
+           dark:text-sky-400 dark:decoration-sky-700/60 dark:hover:text-sky-300;
   }
 
   .prose-learning table {
@@ -204,7 +259,7 @@ body,
   }
 
   .prose-learning th {
-    @apply border-b border-slate-200 px-3 py-2 text-left font-semibold dark:border-slate-700;
+    @apply border-b-2 border-slate-200 px-3 py-2 text-left font-semibold dark:border-slate-700;
   }
 
   .prose-learning td {
@@ -212,13 +267,14 @@ body,
   }
 
   .input-field {
-    @apply w-full rounded-xl border-0 bg-slate-50/85 px-4 py-2.5 text-sm text-slate-800 outline-none
-           ring-1 ring-slate-200/60 transition-all
+    @apply w-full rounded-xl border-0 bg-slate-50/90 px-4 py-2.5 text-sm text-slate-800 outline-none
+           ring-1 ring-slate-200/70
+           transition-all duration-200
            placeholder:text-slate-400
-           focus:bg-white focus:ring-2 focus:ring-sky-400 focus:shadow-sm
-           dark:bg-slate-800/80 dark:text-slate-100 dark:ring-slate-700/60
+           focus:bg-white focus:ring-2 focus:ring-sky-400/80 focus:shadow-sm focus:shadow-sky-100/50
+           dark:bg-slate-800/70 dark:text-slate-100 dark:ring-slate-700/60
            dark:placeholder:text-slate-500
-           dark:focus:bg-slate-900 dark:focus:ring-sky-500;
+           dark:focus:bg-slate-900 dark:focus:ring-sky-500/80 dark:focus:shadow-sky-900/20;
   }
 
   .scrollbar-hide {
@@ -228,61 +284,64 @@ body,
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+
+  /* Stat card component */
+  .stat-card {
+    @apply rounded-2xl border border-slate-200/50 bg-gradient-to-br from-white to-slate-50/80 p-5
+           transition-all duration-300
+           hover:shadow-card-hover
+           dark:border-slate-800/50 dark:from-slate-900/90 dark:to-slate-800/60;
+  }
+
+  /* Badge variants */
+  .badge-success {
+    @apply inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700
+           ring-1 ring-emerald-100
+           dark:bg-emerald-900/30 dark:text-emerald-300 dark:ring-emerald-800/40;
+  }
+
+  .badge-danger {
+    @apply inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700
+           ring-1 ring-rose-100
+           dark:bg-rose-900/30 dark:text-rose-300 dark:ring-rose-800/40;
+  }
+
+  .badge-neutral {
+    @apply inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600
+           dark:bg-slate-800 dark:text-slate-400;
+  }
+
+  .badge-warning {
+    @apply inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700
+           ring-1 ring-amber-100
+           dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800/40;
+  }
 }
 
 :focus-visible {
-  outline: 2px solid rgb(14 165 233 / 0.8);
+  outline: 2px solid rgb(14 165 233 / 0.7);
   outline-offset: 2px;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes gentlePulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.75;
-  }
+  border-radius: 8px;
 }
 
 @layer utilities {
-  .animate-fade-in {
-    animation: fadeIn 0.3s ease-out both;
-  }
-  .animate-slide-up {
-    animation: slideUp 0.35s ease-out both;
-  }
-
-  .animate-gentle-pulse {
-    animation: gentlePulse 2.8s ease-in-out infinite;
-  }
+  .animate-stagger-1 { animation-delay: 50ms; }
+  .animate-stagger-2 { animation-delay: 100ms; }
+  .animate-stagger-3 { animation-delay: 150ms; }
+  .animate-stagger-4 { animation-delay: 200ms; }
+  .animate-stagger-5 { animation-delay: 250ms; }
 
   .safe-bottom {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .gradient-text {
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
   }
 }

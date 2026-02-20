@@ -225,80 +225,84 @@ export default function QuizPage() {
       <main className="mx-auto max-w-5xl px-4 py-5 pb-28 sm:px-6 sm:py-6 md:pb-6">
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <div className="animate-fade-in">
             <div className="section-tag">
               COC {cocNumber}: {curriculum.title}
             </div>
-            <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:text-3xl">Assessment Quiz</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
-              <span>{questions.length} questions</span>
+            <h1 className="mt-2.5 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:text-3xl">Assessment Quiz</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400 dark:text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                {questions.length} questions
+              </span>
               <span className="text-slate-300 dark:text-slate-600">•</span>
-              <span>Pass ≥ {passScore} ({passPercent}%)</span>
+              <span className="inline-flex items-center gap-1">
+                <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                Pass ≥ {passScore} ({passPercent}%)
+              </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              to={`/coc/${cocNumber}/lo/${loId}`}
-              className="btn-soft"
-            >
+            <Link to={`/coc/${cocNumber}/lo/${loId}`} className="btn-soft">
               ← Lesson
             </Link>
-            <Link
-              to="/dashboard"
-              className="btn-soft"
-            >
+            <Link to="/dashboard" className="btn-soft">
               Dashboard
             </Link>
           </div>
         </div>
 
+        {/* Progress bar */}
         {!result ? (
-          <div className="surface-card-soft mt-4 p-4">
+          <div className="surface-card-soft animate-fade-in-up mt-5 p-4">
             <div className="flex items-center justify-between text-sm">
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 Answered {answeredCount} of {questions.length}
               </span>
-              <span className="font-semibold text-sky-700 dark:text-sky-300">{completionPercent}%</span>
+              <span className="font-bold text-sky-700 dark:text-sky-300">{completionPercent}%</span>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700/70">
+            <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/70">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-500 ease-out"
                 style={{ width: `${completionPercent}%` }}
               />
             </div>
           </div>
         ) : null}
 
+        {/* Result card */}
         {result ? (
-          <div className={`surface-card animate-slide-up mt-4 p-5 text-sm ${
+          <div className={`surface-card animate-scale-in mt-5 p-5 text-sm ${
             result.passed
-              ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white shadow-sm dark:border-emerald-800/40 dark:from-emerald-950/30 dark:to-slate-900'
-              : 'border-rose-200 bg-gradient-to-br from-rose-50 to-white shadow-sm dark:border-rose-800/40 dark:from-rose-950/30 dark:to-slate-900'
+              ? 'border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 to-white shadow-glow-emerald dark:border-emerald-800/40 dark:from-emerald-950/30 dark:to-slate-900'
+              : 'border-rose-200/80 bg-gradient-to-br from-rose-50/80 to-white dark:border-rose-800/40 dark:from-rose-950/30 dark:to-slate-900'
           }`}>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               {result.passed ? (
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
-                  <svg className="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 shadow-sm dark:bg-emerald-900/40">
+                  <svg className="h-5 w-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                 </div>
               ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-900/40">
-                  <svg className="h-4 w-4 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 shadow-sm dark:bg-rose-900/40">
+                  <svg className="h-5 w-5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                 </div>
               )}
-              <div className="font-bold text-slate-800 dark:text-slate-100">
-                {result.passed ? 'Congratulations!' : 'Not Passed'}
+              <div className="flex-1">
+                <div className="font-bold text-slate-800 dark:text-slate-100">
+                  {result.passed ? 'Assessment Passed!' : 'Not Passed'}
+                </div>
+                <div className="mt-1 text-slate-600 dark:text-slate-300">
+                  Score: <span className="font-bold">{result.score}/{questions.length}</span> —{' '}
+                  {result.passed ? (
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">Passed</span>
+                  ) : (
+                    <span className="font-semibold text-rose-600 dark:text-rose-400">Try again</span>
+                  )}
+                </div>
               </div>
             </div>
-            <div className="mt-2 text-slate-600 dark:text-slate-300">
-              Score: <span className="font-semibold">{result.score}/{questions.length}</span> —{' '}
-              {result.passed ? (
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">Passed</span>
-              ) : (
-                <span className="font-semibold text-rose-600 dark:text-rose-400">Try again</span>
-              )}
-            </div>
-            <div className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+            <div className="mt-3 rounded-lg bg-white/60 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800/40 dark:text-slate-400">
               Review mode: your answer is marked, correct answers are highlighted in green.
             </div>
             {!result.passed ? (
@@ -314,6 +318,7 @@ export default function QuizPage() {
           </div>
         ) : null}
 
+        {/* Questions */}
         <div className="mt-6 grid gap-4">
           {questions.map((q, idx) => (
             <QuizQuestionCard
@@ -344,7 +349,7 @@ export default function QuizPage() {
         {/* Desktop inline footer */}
         <div className="mt-6 hidden items-center justify-between md:flex">
           <div className="text-sm text-slate-600 dark:text-slate-300">
-            Pass requirement: <span className="font-medium">{passPercent}%</span> (≥ {passScore}/{questions.length}).
+            Pass requirement: <span className="font-semibold">{passPercent}%</span> (≥ {passScore}/{questions.length}).
           </div>
           <button
             onClick={onSubmit}
@@ -363,7 +368,7 @@ export default function QuizPage() {
         {/* Mobile sticky footer */}
         <div className="safe-bottom fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200/60 bg-white/95 p-3 backdrop-blur-lg dark:border-slate-800/60 dark:bg-slate-950/95 md:hidden">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-            <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {answeredCount}/{questions.length} answered
             </div>
             <button

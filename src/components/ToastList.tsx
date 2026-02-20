@@ -7,27 +7,34 @@ export default function ToastList() {
   const { toasts, remove } = useToast();
 
   return (
-    <div className="fixed bottom-3 left-3 right-3 z-50 flex flex-col gap-2 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:w-[min(92vw,400px)]">
+    <div className="fixed bottom-3 left-3 right-3 z-50 flex flex-col gap-2.5 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:w-[min(92vw,400px)]">
       {toasts.map((t) => (
         <button
           key={t.id}
           onClick={() => remove(t.id)}
           className={clsx(
-            'animate-slide-up rounded-xl px-4 py-3 text-left shadow-lg backdrop-blur-lg transition-all active:scale-[0.98]',
-            'bg-white/95 dark:bg-slate-900/95',
-            t.type === 'success' && 'border border-emerald-200 shadow-emerald-100/40 dark:border-emerald-800/40 dark:shadow-emerald-900/20',
-            t.type === 'error' && 'border border-rose-200 shadow-rose-100/40 dark:border-rose-800/40 dark:shadow-rose-900/20',
-            t.type === 'info' && 'border border-sky-200 shadow-sky-100/40 dark:border-sky-700/40 dark:shadow-sky-950/30'
+            'animate-slide-down rounded-xl px-4 py-3.5 text-left shadow-lg backdrop-blur-lg transition-all duration-200 active:scale-[0.98]',
+            'bg-white/95 ring-1 dark:bg-slate-900/95',
+            t.type === 'success' && 'ring-emerald-200/80 shadow-emerald-100/40 dark:ring-emerald-800/40 dark:shadow-emerald-900/20',
+            t.type === 'error' && 'ring-rose-200/80 shadow-rose-100/40 dark:ring-rose-800/40 dark:shadow-rose-900/20',
+            t.type === 'info' && 'ring-sky-200/80 shadow-sky-100/40 dark:ring-sky-700/40 dark:shadow-sky-950/30'
           )}
           aria-label="Dismiss notification"
         >
-          <div className="flex items-start gap-2">
-            {t.type === 'success' && <CheckIcon className="mt-0.5 h-4 w-4 text-emerald-500" />}
-            {t.type === 'error' && <XIcon className="mt-0.5 h-4 w-4 text-rose-500" />}
-            {t.type === 'info' && <InfoIcon className="mt-0.5 h-4 w-4 text-sky-500" />}
+          <div className="flex items-start gap-3">
+            <div className={clsx(
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+              t.type === 'success' && 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400',
+              t.type === 'error' && 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400',
+              t.type === 'info' && 'bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-400'
+            )}>
+              {t.type === 'success' && <CheckIcon className="h-4 w-4" />}
+              {t.type === 'error' && <XIcon className="h-4 w-4" />}
+              {t.type === 'info' && <InfoIcon className="h-4 w-4" />}
+            </div>
             <div className="flex-1">
-              <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{t.message}</div>
-              <div className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Tap to dismiss</div>
+              <div className="text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">{t.message}</div>
+              <div className="mt-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">Tap to dismiss</div>
             </div>
           </div>
         </button>
