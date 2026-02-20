@@ -6,14 +6,14 @@ export default function ProgressBar({ value, label }: { value: number; label?: s
   return (
     <div>
       {label ? (
-        <div className="mb-2.5 flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</span>
-          <span className="text-xs font-bold text-sky-700 dark:text-sky-300">{v}%</span>
+        <div className="mb-1.5 flex items-center justify-between sm:mb-2.5">
+          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 sm:text-xs">{label}</span>
+          <span className="text-[10px] font-bold text-sky-700 dark:text-sky-300 sm:text-xs">{v}%</span>
         </div>
       ) : null}
-      <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200/70 ring-1 ring-slate-200/50 dark:bg-slate-700/70 dark:ring-slate-700/50">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/70 ring-1 ring-slate-200/50 dark:bg-slate-700/70 dark:ring-slate-700/50 sm:h-3">
         <div
-          className="h-3 rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-700 ease-out dark:from-sky-400 dark:to-cyan-400"
+          className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-700 ease-out dark:from-sky-400 dark:to-cyan-400"
           style={{ width: `${v}%` }}
           role="progressbar"
           aria-valuenow={v}

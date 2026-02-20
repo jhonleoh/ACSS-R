@@ -52,7 +52,8 @@ export function effectiveUnlockedCoc(profile: { current_coc: number; manual_unlo
   const base = Number.isFinite(profile.current_coc) ? profile.current_coc : 1;
   const manualUnlock = profile.manual_unlock_coc;
   const manualLock = profile.manual_lock_coc;
-  const unlocked = Math.max(base, Number.isFinite(manualUnlock) ? manualUnlock : 1);
-  const lockedCap = Number.isFinite(manualLock) ? manualLock : Number.POSITIVE_INFINITY;
+  // Fix: typeof check before Number.isFinite to handle undefined properly
+  const unlocked = Math.max(base, typeof manualUnlock === 'number' && Number.isFinite(manualUnlock) ? manualUnlock : 1);
+  const lockedCap = typeof manualLock === 'number' && Number.isFinite(manualLock) ? manualLock : Number.POSITIVE_INFINITY;
   return Math.max(1, Math.min(unlocked, lockedCap));
 }
