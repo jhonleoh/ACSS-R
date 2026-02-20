@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import Wordmark, { FULL_APP_NAME } from '../components/Wordmark';
 import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
 
 export default function LoginPage() {
-  const { user, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
+  const { user, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const { push } = useToast();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -57,23 +57,6 @@ export default function LoginPage() {
     } catch (err: unknown) {
       logFriendlyError('Google sign-in', err);
       push(friendlyErrorMessage(err, 'Google sign-in failed.'), 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const forgot = async () => {
-    if (!email) {
-      push('Enter your email first, then tap "Forgot password?".', 'info');
-      return;
-    }
-    setBusy(true);
-    try {
-      await resetPassword(email);
-      push('Password reset email sent (check inbox/spam).', 'success');
-    } catch (err: unknown) {
-      logFriendlyError('Password reset', err);
-      push(friendlyErrorMessage(err, 'Could not send reset email.'), 'error');
     } finally {
       setBusy(false);
     }
@@ -254,14 +237,12 @@ export default function LoginPage() {
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="field-label mb-0">Password</span>
                 {mode === 'login' ? (
-                  <button
-                    type="button"
-                    onClick={forgot}
-                    disabled={busy}
-                    className="text-xs font-semibold text-sky-600 transition-colors hover:text-sky-700 disabled:opacity-60 dark:text-sky-400 dark:hover:text-sky-300"
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-semibold text-sky-600 transition-colors hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300"
                   >
                     Forgot password?
-                  </button>
+                  </Link>
                 ) : null}
               </div>
               <div className="relative">
