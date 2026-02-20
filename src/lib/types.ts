@@ -22,9 +22,20 @@ export type AppSettings = {
 export type LearningOutcome = {
   lo_id: string; // e.g. "lo1"
   title: string;
-  video_id: string; // YouTube video id
+  /** Legacy YouTube ID support. Prefer youtube_url for new data. */
+  video_id?: string;
+  /** Full YouTube URL (watch/share/embed). */
+  youtube_url?: string;
+  /** Uploaded video URL from ImageKit. */
+  video_url?: string;
+  /** ImageKit file id for uploaded video (used for cleanup). */
+  video_file_id?: string;
   content_text: string; // Markdown recommended
-  image_url?: string; // External link (Imgur/Drive)
+  /** ImageKit-backed content images inserted in markdown. */
+  content_images?: Array<{
+    file_id: string;
+    url: string;
+  }>;
   practical_criteria?: string;
 };
 

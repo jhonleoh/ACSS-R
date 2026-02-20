@@ -37,15 +37,14 @@ export default function AdminSeedPage({ embedded = false }: { embedded?: boolean
             {
               lo_id: 'lo1',
               title: 'Assemble Hardware',
-              video_id: 'dQw4w9WgXcQ',
+              youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
               content_text:
                 '### Quick Notes\n\n- Identify PC components (CPU, RAM, PSU, storage).\n- Practice proper ESD precautions.\n- Verify POST and BIOS/UEFI settings.\n\n> Replace this sample content with your TESDA CSS NC II-aligned lesson notes.',
-              image_url: 'https://i.imgur.com/9Yz6vQp.jpeg',
             },
             {
               lo_id: 'lo2',
               title: 'Install Operating System',
-              video_id: 'dQw4w9WgXcQ',
+              youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
               content_text:
                 '### Quick Notes\n\n- Prepare bootable installer media.\n- Partition drives properly.\n- Install chipset/LAN/audio drivers after OS installation.\n\n> Replace this sample content with your TESDA CSS NC II-aligned lesson notes.',
             },
@@ -62,14 +61,14 @@ export default function AdminSeedPage({ embedded = false }: { embedded?: boolean
             {
               lo_id: 'lo1',
               title: 'Configure Basic LAN',
-              video_id: 'dQw4w9WgXcQ',
+              youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
               content_text:
                 '### Quick Notes\n\n- Understand RJ45 and Ethernet standards.\n- Basic IP addressing and subnet mask.\n- Test connectivity (ping).\n\n> Replace this sample content with your TESDA CSS NC II-aligned lesson notes.',
             },
             {
               lo_id: 'lo2',
               title: 'Troubleshoot Network Issues',
-              video_id: 'dQw4w9WgXcQ',
+              youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
               content_text:
                 '### Quick Notes\n\n- Check physical link lights.\n- Verify IP config and gateway.\n- Use basic tools (ipconfig/ifconfig, ping, tracert).\n\n> Replace this sample content with your TESDA CSS NC II-aligned lesson notes.',
             },

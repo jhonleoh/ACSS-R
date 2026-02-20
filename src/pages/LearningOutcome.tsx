@@ -8,6 +8,7 @@ import { ArrowLeftIcon, ClipboardIcon, LightbulbIcon } from '../components/Icons
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { getCurriculumDoc, getProgress } from '../lib/firestore';
+import { getYouTubeEmbedUrl } from '../lib/media';
 import type { CurriculumDoc, LearningOutcome, ProgressDoc } from '../lib/types';
 
 export default function LearningOutcomePage() {
@@ -96,7 +97,8 @@ export default function LearningOutcomePage() {
     );
   }
 
-  const youtubeUrl = `https://www.youtube-nocookie.com/embed/${lo.video_id}`;
+  const uploadedVideoUrl = String(lo.video_url ?? '').trim();
+  const youtubeUrl = getYouTubeEmbedUrl(lo.youtube_url || lo.video_id);
   const criteriaList = (lo.practical_criteria ?? '')
     .split('\n')
     .map((s) => s.trim())
@@ -160,13 +162,26 @@ export default function LearningOutcomePage() {
             {/* Video card */}
             <div className="surface-card animate-fade-in-up overflow-hidden">
               <div className="aspect-video w-full bg-slate-900">
-                <iframe
-                  className="h-full w-full"
-                  src={youtubeUrl}
-                  title="YouTube video player"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                />
+                {uploadedVideoUrl ? (
+                  <video
+                    controls
+                    preload="metadata"
+                    className="h-full w-full"
+                    src={uploadedVideoUrl}
+                  />
+                ) : youtubeUrl ? (
+                  <iframe
+                    className="h-full w-full"
+                    src={youtubeUrl}
+                    title="YouTube video player"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-sm text-slate-300">
+                    No video is available for this lesson yet.
+                  </div>
+                )}
               </div>
             </div>
 
@@ -177,19 +192,6 @@ export default function LearningOutcomePage() {
           </section>
 
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            {/* Image card */}
-            {lo.image_url ? (
-              <div className="surface-card animate-fade-in-up overflow-hidden" style={{ animationDelay: '50ms' }}>
-                <img
-                  src={lo.image_url}
-                  alt="Lesson illustration"
-                  className="h-auto w-full"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-            ) : null}
-
             {/* Assessment status card */}
             <div className="surface-card animate-fade-in-up p-5" style={{ animationDelay: '100ms' }}>
               <div className="flex items-center gap-2.5">

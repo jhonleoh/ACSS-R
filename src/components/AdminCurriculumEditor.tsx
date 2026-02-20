@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import MarkdownEditor from './MarkdownEditor';
+import { deleteImageKitFile, uploadFileToImageKit } from '../lib/imagekit';
+import { collectLearningOutcomeAssetIds, filterContentImageAssets, getYouTubeEmbedUrl } from '../lib/media';
 import type { CurriculumDoc, LearningOutcome } from '../lib/types';
 import { adminDeleteCurriculumDoc, adminUpsertCurriculumDoc, getAllCurriculumDocs, getCurriculumDoc } from '../lib/firestore';
 
@@ -16,13 +19,45 @@ function cocNumberFromId(id: string) {
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
+function sanitizeText(value: unknown) {
+  return String(value ?? '').trim();
+}
+
 function emptyLearningOutcome(index: number): LearningOutcome {
   return {
     lo_id: `lo${index + 1}`,
     title: 'New LO',
-    video_id: '',
-    image_url: '',
+    youtube_url: '',
+    video_url: '',
+    video_file_id: '',
     content_text: '',
+    content_images: [],
+    practical_criteria: '',
+  };
+}
+
+function normalizeLearningOutcome(raw: Partial<LearningOutcome> | undefined, index: number): LearningOutcome {
+  const fallback = emptyLearningOutcome(index);
+  const legacyVideoId = sanitizeText(raw?.video_id);
+  const youtubeUrl = sanitizeText(raw?.youtube_url) || (legacyVideoId ? `https://youtu.be/${legacyVideoId}` : '');
+  const contentImages = Array.isArray(raw?.content_images)
+    ? raw.content_images
+        .map((asset) => ({
+          file_id: sanitizeText(asset?.file_id),
+          url: sanitizeText(asset?.url),
+        }))
+        .filter((asset) => asset.file_id && asset.url)
+    : [];
+
+  return {
+    lo_id: sanitizeText(raw?.lo_id) || fallback.lo_id,
+    title: sanitizeText(raw?.title) || fallback.title,
+    youtube_url: youtubeUrl,
+    video_url: sanitizeText(raw?.video_url),
+    video_file_id: sanitizeText(raw?.video_file_id),
+    content_text: String(raw?.content_text ?? ''),
+    content_images: contentImages,
+    practical_criteria: String(raw?.practical_criteria ?? ''),
   };
 }
 
@@ -33,25 +68,112 @@ function emptyCoc(title = 'New Competency'): CurriculumDoc {
   };
 }
 
-function cloneCoc(data: CurriculumDoc): CurriculumDoc {
+function normalizeCoc(data: CurriculumDoc): CurriculumDoc {
   return {
-    title: data.title ?? '',
-    learning_outcomes: (data.learning_outcomes ?? []).map((lo) => ({ ...lo })),
+    title: String(data?.title ?? ''),
+    learning_outcomes: Array.isArray(data?.learning_outcomes)
+      ? data.learning_outcomes.map((lo, idx) => normalizeLearningOutcome(lo, idx))
+      : [],
   };
+}
+
+function cloneCoc(data: CurriculumDoc): CurriculumDoc {
+  return normalizeCoc(data);
+}
+
+function sanitizeLearningOutcome(lo: LearningOutcome, index: number): LearningOutcome {
+  const loId = sanitizeText(lo.lo_id) || `lo${index + 1}`;
+  const title = sanitizeText(lo.title) || `Learning Outcome ${index + 1}`;
+  const youtubeUrl = sanitizeText(lo.youtube_url);
+  const videoUrl = sanitizeText(lo.video_url);
+  const videoFileId = sanitizeText(lo.video_file_id);
+  const contentText = String(lo.content_text ?? '');
+  const practicalCriteria = String(lo.practical_criteria ?? '').trim();
+  const contentImages = filterContentImageAssets(contentText, lo.content_images);
+
+  const next: LearningOutcome = {
+    lo_id: loId,
+    title,
+    content_text: contentText,
+  };
+
+  if (practicalCriteria) next.practical_criteria = practicalCriteria;
+  if (videoUrl) {
+    next.video_url = videoUrl;
+    if (videoFileId) next.video_file_id = videoFileId;
+  } else if (youtubeUrl) {
+    next.youtube_url = youtubeUrl;
+  }
+  if (contentImages.length > 0) {
+    next.content_images = contentImages;
+  }
+
+  return next;
+}
+
+function sanitizeCoc(data: CurriculumDoc): CurriculumDoc {
+  return {
+    title: String(data?.title ?? '').trim(),
+    learning_outcomes: (data?.learning_outcomes ?? []).map((lo, idx) => sanitizeLearningOutcome(lo, idx)),
+  };
+}
+
+function collectCocAssetIds(data: CurriculumDoc | null): Set<string> {
+  const ids = new Set<string>();
+  if (!data) return ids;
+
+  for (const lo of data.learning_outcomes ?? []) {
+    for (const id of collectLearningOutcomeAssetIds(lo)) {
+      if (id) ids.add(id);
+    }
+  }
+
+  return ids;
 }
 
 export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCocId }: Props) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [videoUploadingMap, setVideoUploadingMap] = useState<Record<number, boolean>>({});
+  const [contentUploadingMap, setContentUploadingMap] = useState<Record<number, boolean>>({});
 
   const [cocs, setCocs] = useState<CurriculumListItem[]>([]);
   const [doc, setDoc] = useState<CurriculumDoc | null>(null);
+  const [persistedDoc, setPersistedDoc] = useState<CurriculumDoc | null>(null);
+  const stagedUploadFileIdsRef = useRef<Set<string>>(new Set());
 
   const selectedNumber = useMemo(() => cocNumberFromId(selectedCocId || 'coc_1'), [selectedCocId]);
   const nextCocNumber = useMemo(() => {
     const highest = cocs.reduce((max, coc) => Math.max(max, cocNumberFromId(coc.id)), 0);
     return Math.max(1, highest + 1);
   }, [cocs]);
+
+  const setVideoUploading = (index: number, busy: boolean) => {
+    setVideoUploadingMap((prev) => {
+      const next = { ...prev };
+      if (busy) next[index] = true;
+      else delete next[index];
+      return next;
+    });
+  };
+
+  const setContentUploading = (index: number, busy: boolean) => {
+    setContentUploadingMap((prev) => {
+      const next = { ...prev };
+      if (busy) next[index] = true;
+      else delete next[index];
+      return next;
+    });
+  };
+
+  const cleanupImageKitFiles = async (fileIds: string[]) => {
+    const unique = Array.from(new Set(fileIds.map((id) => sanitizeText(id)).filter(Boolean)));
+    if (unique.length === 0) return { failed: 0 };
+
+    const results = await Promise.allSettled(unique.map((id) => deleteImageKitFile(id)));
+    const failed = results.filter((result) => result.status === 'rejected').length;
+    return { failed };
+  };
 
   const refresh = async () => {
     setLoading(true);
@@ -83,13 +205,26 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
     (async () => {
       if (!selectedCocId) {
         setDoc(null);
+        setPersistedDoc(null);
         return;
       }
+
       setLoading(true);
       try {
+        // If the editor switches COC while there are unsaved uploads, clean them up.
+        const stagedIds = Array.from(stagedUploadFileIdsRef.current);
+        if (stagedIds.length > 0) {
+          await cleanupImageKitFiles(stagedIds);
+          stagedUploadFileIdsRef.current = new Set();
+        }
+
         const n = cocNumberFromId(selectedCocId);
         const data = await getCurriculumDoc(n);
-        setDoc(data ? cloneCoc(data) : emptyCoc(`COC ${n}`));
+        const normalized = data ? normalizeCoc(data) : emptyCoc(`COC ${n}`);
+        setDoc(cloneCoc(normalized));
+        setPersistedDoc(data ? cloneCoc(normalized) : null);
+        setVideoUploadingMap({});
+        setContentUploadingMap({});
       } catch (e: unknown) {
         const message = e instanceof Error ? e.message : 'Could not load COC doc.';
         push(message, 'error');
@@ -105,6 +240,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
     const id = `coc_${n}`;
     onSelectCocId(id);
     setDoc(emptyCoc(`COC ${n}`));
+    setPersistedDoc(null);
     push(`${id} created as draft. Add LOs then click Save.`, 'info');
   };
 
@@ -112,8 +248,26 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
     if (!doc) return;
     setSaving(true);
     try {
-      await adminUpsertCurriculumDoc(selectedNumber, doc);
-      push('COC saved.', 'success');
+      const sanitized = sanitizeCoc(doc);
+      await adminUpsertCurriculumDoc(selectedNumber, sanitized);
+
+      const previousIds = collectCocAssetIds(persistedDoc);
+      const nextIds = collectCocAssetIds(sanitized);
+      const removedFromPrevious = Array.from(previousIds).filter((id) => !nextIds.has(id));
+      const orphanedStaged = Array.from(stagedUploadFileIdsRef.current).filter((id) => !nextIds.has(id));
+      const cleanupIds = Array.from(new Set([...removedFromPrevious, ...orphanedStaged]));
+      const cleanup = await cleanupImageKitFiles(cleanupIds);
+
+      stagedUploadFileIdsRef.current = new Set();
+      setDoc(cloneCoc(sanitized));
+      setPersistedDoc(cloneCoc(sanitized));
+
+      if (cleanup.failed > 0) {
+        push(`COC saved, but ${cleanup.failed} old media file(s) could not be deleted from ImageKit.`, 'info');
+      } else {
+        push('COC saved.', 'success');
+      }
+
       await refresh();
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Could not save COC.';
@@ -128,9 +282,21 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
     if (!confirm(`Delete ${selectedCocId}? This cannot be undone.`)) return;
     setSaving(true);
     try {
+      const persistedIds = collectCocAssetIds(persistedDoc || doc);
+      const stagedIds = Array.from(stagedUploadFileIdsRef.current);
       await adminDeleteCurriculumDoc(selectedNumber);
-      push('COC deleted.', 'success');
+
+      const cleanup = await cleanupImageKitFiles([...persistedIds, ...stagedIds]);
+      stagedUploadFileIdsRef.current = new Set();
+
+      if (cleanup.failed > 0) {
+        push(`COC deleted, but ${cleanup.failed} media file(s) could not be deleted from ImageKit.`, 'info');
+      } else {
+        push('COC deleted.', 'success');
+      }
+
       setDoc(null);
+      setPersistedDoc(null);
       await refresh();
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Could not delete COC.';
@@ -145,7 +311,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
       if (!prev) return prev;
       const learningOutcomes = [...prev.learning_outcomes];
       const current = learningOutcomes[idx] ?? emptyLearningOutcome(idx);
-      learningOutcomes[idx] = { ...current, ...patch };
+      learningOutcomes[idx] = normalizeLearningOutcome({ ...current, ...patch }, idx);
       return { ...prev, learning_outcomes: learningOutcomes };
     });
   };
@@ -158,13 +324,106 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
     });
   };
 
-  const removeLo = (idx: number) => {
+  const removeLo = async (idx: number) => {
+    const removedLo = doc?.learning_outcomes[idx];
     setDoc((prev) => {
       if (!prev) return prev;
       const learningOutcomes = [...prev.learning_outcomes];
       learningOutcomes.splice(idx, 1);
       return { ...prev, learning_outcomes: learningOutcomes };
     });
+
+    if (!removedLo) return;
+    const persistedIds = collectCocAssetIds(persistedDoc);
+    const transientIds = collectLearningOutcomeAssetIds(removedLo).filter(
+      (id) => stagedUploadFileIdsRef.current.has(id) && !persistedIds.has(id)
+    );
+
+    if (transientIds.length > 0) {
+      const cleanup = await cleanupImageKitFiles(transientIds);
+      for (const id of transientIds) stagedUploadFileIdsRef.current.delete(id);
+      if (cleanup.failed > 0) {
+        push('Removed LO, but some temporary media files could not be cleaned up.', 'info');
+      }
+    }
+  };
+
+  const uploadVideoForLo = async (idx: number, file: File) => {
+    if (!file.type.startsWith('video/')) {
+      push('Please select a valid video file.', 'error');
+      return;
+    }
+
+    setVideoUploading(idx, true);
+    try {
+      const uploaded = await uploadFileToImageKit(file, {
+        folder: '/acss-r/videos',
+        tags: [`coc-${selectedNumber}`, `lo-${idx + 1}`, 'acss-r-video'],
+      });
+      stagedUploadFileIdsRef.current.add(uploaded.fileId);
+      updateLo(idx, {
+        video_url: uploaded.url,
+        video_file_id: uploaded.fileId,
+        youtube_url: '',
+        video_id: '',
+      });
+      push('Video uploaded to ImageKit.', 'success');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not upload video.';
+      push(message, 'error');
+    } finally {
+      setVideoUploading(idx, false);
+    }
+  };
+
+  const clearUploadedVideo = async (idx: number) => {
+    const currentLo = doc?.learning_outcomes[idx];
+    if (!currentLo?.video_url) return;
+
+    const fileId = sanitizeText(currentLo.video_file_id);
+    updateLo(idx, { video_url: '', video_file_id: '' });
+
+    // For newly-uploaded-but-unsaved files, delete immediately.
+    if (fileId && stagedUploadFileIdsRef.current.has(fileId) && !collectCocAssetIds(persistedDoc).has(fileId)) {
+      const cleanup = await cleanupImageKitFiles([fileId]);
+      stagedUploadFileIdsRef.current.delete(fileId);
+      if (cleanup.failed > 0) {
+        push('Removed video from form, but ImageKit cleanup failed.', 'info');
+      }
+    }
+  };
+
+  const uploadContentImageForLo = async (idx: number, file: File) => {
+    if (!file.type.startsWith('image/')) {
+      throw new Error('Please select a valid image file.');
+    }
+
+    setContentUploading(idx, true);
+    try {
+      const uploaded = await uploadFileToImageKit(file, {
+        folder: '/acss-r/content-images',
+        tags: [`coc-${selectedNumber}`, `lo-${idx + 1}`, 'acss-r-content-image'],
+      });
+      stagedUploadFileIdsRef.current.add(uploaded.fileId);
+
+      setDoc((prev) => {
+        if (!prev) return prev;
+        const learningOutcomes = [...prev.learning_outcomes];
+        const lo = normalizeLearningOutcome(learningOutcomes[idx], idx);
+        const nextImages = [...(lo.content_images ?? [])];
+        if (!nextImages.some((asset) => asset.file_id === uploaded.fileId)) {
+          nextImages.push({ file_id: uploaded.fileId, url: uploaded.url });
+        }
+        learningOutcomes[idx] = { ...lo, content_images: nextImages };
+        return { ...prev, learning_outcomes: learningOutcomes };
+      });
+
+      return { url: uploaded.url };
+    } catch (e: unknown) {
+      throw e instanceof Error ? e : new Error('Could not upload content image.');
+    } finally {
+      setContentUploading(idx, false);
+    }
   };
 
   return (
@@ -263,54 +522,128 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
               </button>
             </div>
 
-            <div className="mt-3 space-y-3">
-              {doc.learning_outcomes.map((lo, idx) => (
-                <div key={`${idx}-${lo.lo_id || 'lo'}`} className="surface-card-soft p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{lo.title || `LO ${idx + 1}`}</div>
-                    <button
-                      onClick={() => removeLo(idx)}
-                      className="rounded-lg px-2 py-1 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
-                    >
-                      Remove
-                    </button>
-                  </div>
+            <div className="mt-3 space-y-4">
+              {doc.learning_outcomes.map((lo, idx) => {
+                const videoSource = lo.video_url ? 'upload' : 'youtube';
+                const youtubePreviewUrl = getYouTubeEmbedUrl(lo.youtube_url || lo.video_id);
 
-                  <div className="mt-3 grid gap-3 md:grid-cols-2">
-                    <label className="text-sm">
-                      <div className="field-label">lo_id</div>
-                      <input
-                        value={lo.lo_id}
-                        onChange={(e) => updateLo(idx, { lo_id: e.target.value })}
-                        className="input-field"
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <div className="field-label">title</div>
-                      <input
-                        value={lo.title}
-                        onChange={(e) => updateLo(idx, { title: e.target.value })}
-                        className="input-field"
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <div className="field-label">YouTube video id</div>
-                      <input
-                        value={lo.video_id}
-                        onChange={(e) => updateLo(idx, { video_id: e.target.value })}
-                        className="input-field"
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <div className="field-label">Image URL (Imgur/Drive public link)</div>
-                      <input
-                        value={lo.image_url ?? ''}
-                        onChange={(e) => updateLo(idx, { image_url: e.target.value })}
-                        className="input-field"
-                      />
-                    </label>
+                return (
+                  <div key={`${idx}-${lo.lo_id || 'lo'}`} className="surface-card-soft p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{lo.title || `LO ${idx + 1}`}</div>
+                      <button
+                        onClick={() => void removeLo(idx)}
+                        className="rounded-lg px-2 py-1 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                      >
+                        Remove
+                      </button>
+                    </div>
 
-                    <div className="col-span-2 mt-3">
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
+                      <label className="text-sm">
+                        <div className="field-label">lo_id</div>
+                        <input
+                          value={lo.lo_id}
+                          onChange={(e) => updateLo(idx, { lo_id: e.target.value })}
+                          className="input-field"
+                        />
+                      </label>
+                      <label className="text-sm">
+                        <div className="field-label">title</div>
+                        <input
+                          value={lo.title}
+                          onChange={(e) => updateLo(idx, { title: e.target.value })}
+                          className="input-field"
+                        />
+                      </label>
+
+                      <label className="text-sm">
+                        <div className="field-label">Video source</div>
+                        <select
+                          value={videoSource}
+                          onChange={(e) => {
+                            const source = e.target.value;
+                            if (source === 'upload') {
+                              updateLo(idx, { youtube_url: '', video_id: '' });
+                            } else {
+                              updateLo(idx, { video_url: '', video_file_id: '' });
+                            }
+                          }}
+                          className="input-field"
+                        >
+                          <option value="youtube">YouTube link</option>
+                          <option value="upload">Upload video (ImageKit)</option>
+                        </select>
+                      </label>
+
+                      {videoSource === 'youtube' ? (
+                        <label className="text-sm">
+                          <div className="field-label">YouTube URL</div>
+                          <input
+                            value={lo.youtube_url ?? ''}
+                            onChange={(e) => updateLo(idx, { youtube_url: e.target.value })}
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            className="input-field"
+                          />
+                        </label>
+                      ) : (
+                        <div className="text-sm">
+                          <div className="field-label">Upload video</div>
+                          <label className="btn-soft w-full cursor-pointer justify-center">
+                            {videoUploadingMap[idx] ? 'Uploading…' : 'Choose video file'}
+                            <input
+                              type="file"
+                              accept="video/*"
+                              className="hidden"
+                              disabled={Boolean(videoUploadingMap[idx])}
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                e.currentTarget.value = '';
+                                if (!file) return;
+                                await uploadVideoForLo(idx, file);
+                              }}
+                            />
+                          </label>
+                        </div>
+                      )}
+                    </div>
+
+                    {videoSource === 'youtube' && youtubePreviewUrl ? (
+                      <div className="mt-3 overflow-hidden rounded-xl border border-slate-200/70 dark:border-slate-700/60">
+                        <div className="aspect-video w-full bg-slate-900">
+                          <iframe
+                            className="h-full w-full"
+                            src={youtubePreviewUrl}
+                            title={`YouTube preview ${lo.lo_id || idx + 1}`}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {videoSource === 'upload' && lo.video_url ? (
+                      <div className="mt-3 space-y-2 rounded-xl border border-slate-200/70 p-3 dark:border-slate-700/60">
+                        <video
+                          controls
+                          preload="metadata"
+                          className="h-auto w-full rounded-lg bg-slate-900"
+                          src={lo.video_url}
+                        />
+                        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <span className="truncate">ImageKit video linked</span>
+                          <button
+                            type="button"
+                            className="rounded-lg px-2 py-1 font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                            onClick={() => void clearUploadedVideo(idx)}
+                          >
+                            Remove video
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <div className="mt-3">
                       <label className="text-sm">
                         <div className="field-label mb-1">Practical Checklist Items (One item per line)</div>
                         <textarea
@@ -322,19 +655,36 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                         />
                       </label>
                     </div>
-                  </div>
 
-                  <label className="mt-3 block text-sm">
-                    <div className="field-label">Content (Markdown)</div>
-                    <textarea
-                      value={lo.content_text}
-                      onChange={(e) => updateLo(idx, { content_text: e.target.value })}
-                      rows={6}
-                      className="input-field font-mono !text-xs"
-                    />
-                  </label>
-                </div>
-              ))}
+                    <div className="mt-3">
+                      <div className="field-label">Content (Editor + Markdown + Image Upload)</div>
+                      <MarkdownEditor
+                        value={lo.content_text}
+                        onChange={(value) => updateLo(idx, { content_text: value })}
+                        onUploadImage={async (file) => {
+                          try {
+                            return await uploadContentImageForLo(idx, file);
+                          } catch (e: unknown) {
+                            const message = e instanceof Error ? e.message : 'Could not upload image.';
+                            push(message, 'error');
+                            throw e;
+                          }
+                        }}
+                        onUploadError={() => {
+                          // Error toast already emitted in onUploadImage.
+                        }}
+                        rows={8}
+                        placeholder="Write content here. Use the toolbar for quick formatting."
+                      />
+                      <div className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                        {contentUploadingMap[idx]
+                          ? 'Uploading image to ImageKit…'
+                          : 'Uploaded content images are tracked and auto-deleted from ImageKit when removed or replaced after Save.'}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
               {doc.learning_outcomes.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-700">
                   No learning outcomes yet. Click “Add LO”.
