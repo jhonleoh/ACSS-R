@@ -358,6 +358,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                         onChange={(e) => updateQ(idx, { q_text: e.target.value })}
                         className="input-field"
                       />
+
                     </label>
 
                     <div className="mt-3 grid gap-2 md:grid-cols-2">
@@ -398,6 +399,14 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                     </label>
                   </div>
                 ))}
+
+                <button
+                  onClick={addQ}
+                  className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-sm font-medium text-sky-600 transition-colors hover:border-sky-400 hover:bg-sky-50 dark:border-slate-600 dark:text-sky-400 dark:hover:border-sky-500 dark:hover:bg-sky-950/30"
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                  Add question
+                </button>
               </div>
             )}
           </>
