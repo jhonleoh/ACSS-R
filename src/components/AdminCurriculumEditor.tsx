@@ -4,6 +4,7 @@ import { deleteImageKitFile, uploadFileToImageKit } from '../lib/imagekit';
 import { collectLearningOutcomeAssetIds, filterContentImageAssets, getYouTubeEmbedUrl } from '../lib/media';
 import type { CurriculumDoc, LearningOutcome } from '../lib/types';
 import { adminDeleteCurriculumDoc, adminUpsertCurriculumDoc, getAllCurriculumDocs, getCurriculumDoc } from '../lib/firestore';
+import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;
 type Props = {
@@ -201,8 +202,8 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
         onSelectCocId('');
       }
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : 'Could not load curriculum.';
-      push(message, 'error');
+      logFriendlyError('Admin curriculum load list', e);
+      push(friendlyErrorMessage(e, 'Could not load curriculum.'), 'error');
     } finally {
       setLoading(false);
     }
@@ -238,8 +239,8 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
         setVideoUploadingMap({});
         setContentUploadingMap({});
       } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : 'Could not load COC doc.';
-        push(message, 'error');
+        logFriendlyError('Admin curriculum load COC', e);
+        push(friendlyErrorMessage(e, 'Could not load COC doc.'), 'error');
       } finally {
         setLoading(false);
       }
@@ -282,8 +283,8 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
 
       await refresh();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : 'Could not save COC.';
-      push(message, 'error');
+      logFriendlyError('Admin curriculum save', e);
+      push(friendlyErrorMessage(e, 'Could not save COC.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -311,8 +312,8 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
       setPersistedDoc(null);
       await refresh();
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : 'Could not delete COC.';
-      push(message, 'error');
+      logFriendlyError('Admin curriculum delete', e);
+      push(friendlyErrorMessage(e, 'Could not delete COC.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -382,8 +383,8 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
       });
       push('Video uploaded to ImageKit.', 'success');
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : 'Could not upload video.';
-      push(message, 'error');
+      logFriendlyError('Admin curriculum video upload', e);
+      push(friendlyErrorMessage(e, 'Could not upload video.'), 'error');
     } finally {
       setVideoUploading(idx, false);
     }
@@ -681,8 +682,8 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                           try {
                             return await uploadContentImageForLo(idx, file);
                           } catch (e: unknown) {
-                            const message = e instanceof Error ? e.message : 'Could not upload image.';
-                            push(message, 'error');
+                            logFriendlyError('Admin curriculum content image upload', e);
+                            push(friendlyErrorMessage(e, 'Could not upload image.'), 'error');
                             throw e;
                           }
                         }}

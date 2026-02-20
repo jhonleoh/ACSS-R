@@ -5,6 +5,7 @@ import { useToast } from '../contexts/ToastContext';
 import { db } from '../firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { hashAnswer } from '../lib/utils';
+import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
 
 function sampleQuestions(prefix: string) {
   // 20 simple placeholder questions. Replace with TESDA-aligned items.
@@ -100,8 +101,9 @@ export default function AdminSeedPage({ embedded = false }: { embedded?: boolean
       );
 
       push('Seed complete: curriculum (COC 1-2) and quizzes created.', 'success');
-    } catch (err: any) {
-      push(err?.message ?? 'Seeding failed. Check Firestore rules / admin email.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Admin seed', err);
+      push(friendlyErrorMessage(err, 'Seeding failed. Check Firestore rules / admin email.'), 'error');
     } finally {
       setBusy(false);
     }

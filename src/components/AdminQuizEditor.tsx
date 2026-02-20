@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { CurriculumDoc, QuizDoc, QuizQuestion } from '../lib/types';
 import { adminDeleteQuizDoc, adminUpsertQuizDoc, getAllCurriculumDocs, getQuizDoc } from '../lib/firestore';
 import { hashAnswer } from '../lib/utils';
+import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;
 type Props = {
@@ -84,8 +85,8 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
         onSelectCocId('');
       }
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : 'Could not load curriculum.';
-      push(message, 'error');
+      logFriendlyError('Admin quiz load curriculum', e);
+      push(friendlyErrorMessage(e, 'Could not load curriculum.'), 'error');
     } finally {
       setCatalogLoading(false);
     }
@@ -123,8 +124,8 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
         push('No quiz yet for this LO. Add questions then save.', 'info');
       }
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : 'Could not load quiz.';
-      push(message, 'error');
+      logFriendlyError('Admin quiz load', e);
+      push(friendlyErrorMessage(e, 'Could not load quiz.'), 'error');
     } finally {
       setQuizLoading(false);
     }
@@ -154,8 +155,8 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
       await adminUpsertQuizDoc(selectedCocNumber, selectedLoId, sanitized);
       push('Quiz saved.', 'success');
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : 'Could not save quiz.';
-      push(message, 'error');
+      logFriendlyError('Admin quiz save', e);
+      push(friendlyErrorMessage(e, 'Could not save quiz.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -170,8 +171,8 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
       setQuiz(emptyQuiz());
       push('Quiz deleted.', 'success');
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : 'Could not delete quiz.';
-      push(message, 'error');
+      logFriendlyError('Admin quiz delete', e);
+      push(friendlyErrorMessage(e, 'Could not delete quiz.'), 'error');
     } finally {
       setSaving(false);
     }

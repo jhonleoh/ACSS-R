@@ -16,6 +16,7 @@ import {
 } from '../lib/firestore';
 import type { CurriculumDoc, QuizQuestion } from '../lib/types';
 import { hashAnswer, loKey } from '../lib/utils';
+import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
 
 function shuffleQuestions(questions: QuizQuestion[]) {
   const copy = questions.map((q) => ({ ...q, options: [...q.options] }));
@@ -212,8 +213,9 @@ export default function QuizPage() {
           }
         }
       }
-    } catch (err: any) {
-      push(err?.message ?? 'Could not save quiz result.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Quiz submit', err);
+      push(friendlyErrorMessage(err, 'Could not save quiz result.'), 'error');
     } finally {
       setSubmitting(false);
     }

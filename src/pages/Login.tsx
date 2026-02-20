@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import Wordmark, { FULL_APP_NAME } from '../components/Wordmark';
+import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
 
 export default function LoginPage() {
   const { user, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
@@ -39,8 +40,10 @@ export default function LoginPage() {
         await signUpWithEmail(email, password, displayName);
         navigate('/dashboard', { replace: true });
       }
-    } catch (err: any) {
-      push(err?.message ?? 'Authentication failed.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Auth submit', err);
+      const fallback = mode === 'login' ? 'Authentication failed.' : 'Could not create account.';
+      push(friendlyErrorMessage(err, fallback), 'error');
     } finally {
       setBusy(false);
     }
@@ -51,8 +54,9 @@ export default function LoginPage() {
     try {
       await signInWithGoogle();
       navigate(redirectTo, { replace: true });
-    } catch (err: any) {
-      push(err?.message ?? 'Google sign-in failed.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Google sign-in', err);
+      push(friendlyErrorMessage(err, 'Google sign-in failed.'), 'error');
     } finally {
       setBusy(false);
     }
@@ -67,8 +71,9 @@ export default function LoginPage() {
     try {
       await resetPassword(email);
       push('Password reset email sent (check inbox/spam).', 'success');
-    } catch (err: any) {
-      push(err?.message ?? 'Could not send reset email.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Password reset', err);
+      push(friendlyErrorMessage(err, 'Could not send reset email.'), 'error');
     } finally {
       setBusy(false);
     }

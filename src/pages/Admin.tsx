@@ -18,6 +18,7 @@ import AdminSeedPage from './AdminSeed';
 import { clamp } from '../lib/utils';
 import AdminCurriculumEditor from '../components/AdminCurriculumEditor';
 import AdminQuizEditor from '../components/AdminQuizEditor';
+import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
 
 type TabKey = 'overview' | 'students' | 'curriculum' | 'quizzes' | 'settings' | 'seed';
 type OverviewStats = {
@@ -121,8 +122,9 @@ export default function AdminPage() {
       // Show students first
       list.sort((a, b) => (a.profile.role === b.profile.role ? 0 : a.profile.role === 'student' ? -1 : 1));
       setUsers(list);
-    } catch (err: any) {
-      push(err?.message ?? 'Could not load users. Update Firestore rules to allow admin read.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Admin load users', err);
+      push(friendlyErrorMessage(err, 'Could not load users. Update Firestore rules to allow admin read.'), 'error');
     } finally {
       setUsersLoading(false);
     }
@@ -142,8 +144,9 @@ export default function AdminPage() {
       const prog = await adminGetUserProgress(uid);
       prog.sort((a, b) => (a.lo_id ?? '').localeCompare(b.lo_id ?? ''));
       setSelectedProgress(prog);
-    } catch (err: any) {
-      push(err?.message ?? 'Could not load student progress.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Admin load student progress', err);
+      push(friendlyErrorMessage(err, 'Could not load student progress.'), 'error');
     }
   };
 
@@ -152,8 +155,9 @@ export default function AdminPage() {
     try {
       await sendPasswordResetEmail(auth, email);
       push(`Password reset email sent to ${email}`, 'success');
-    } catch (err: any) {
-      push(err?.message ?? 'Could not send reset email.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Admin send reset email', err);
+      push(friendlyErrorMessage(err, 'Could not send reset email.'), 'error');
     } finally {
       setStudentBusy(false);
     }
@@ -181,8 +185,9 @@ export default function AdminPage() {
       await adminUpdateUser(uid, next);
       push('Student updated.', 'success');
       await refreshUsers();
-    } catch (err: any) {
-      push(err?.message ?? 'Could not update student.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Admin update student', err);
+      push(friendlyErrorMessage(err, 'Could not update student.'), 'error');
     } finally {
       setStudentBusy(false);
     }
@@ -194,8 +199,9 @@ export default function AdminPage() {
       await adminDeleteAllProgress(uid);
       push('Progress cleared.', 'success');
       await loadStudentProgress(uid);
-    } catch (err: any) {
-      push(err?.message ?? 'Could not clear progress.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Admin clear progress', err);
+      push(friendlyErrorMessage(err, 'Could not clear progress.'), 'error');
     } finally {
       setStudentBusy(false);
     }
@@ -208,8 +214,9 @@ export default function AdminPage() {
       await setAppSettings({ passing_percent: pp });
       push('Settings saved.', 'success');
       setSettings({ passing_percent: pp });
-    } catch (err: any) {
-      push(err?.message ?? 'Could not save settings.', 'error');
+    } catch (err: unknown) {
+      logFriendlyError('Admin save settings', err);
+      push(friendlyErrorMessage(err, 'Could not save settings.'), 'error');
     } finally {
       setSettingsBusy(false);
     }
