@@ -7,7 +7,7 @@ export default function ProtectedRoute() {
   const { user, loading } = useAuth();
   const location = useLocation();
 
-  if (loading) return <LoadingSpinner label="Checking session…" />;
+  if (loading) return <LoadingSpinner label="Checking session…" fullScreen />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
   return <Outlet />;

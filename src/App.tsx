@@ -14,7 +14,7 @@ import LoadingSpinner from './components/LoadingSpinner';
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
-  if (loading) return <LoadingSpinner label="Loading…" />;
+  if (loading) return <LoadingSpinner label="Loading…" fullScreen />;
   return <Navigate to={user ? '/dashboard' : '/login'} replace />;
 }
 

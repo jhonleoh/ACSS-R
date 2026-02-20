@@ -6,7 +6,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 export default function AdminOnlyRoute() {
   const { loading, isAdmin } = useAuth();
 
-  if (loading) return <LoadingSpinner label="Checking access…" />;
+  if (loading) return <LoadingSpinner label="Checking access…" fullScreen />;
   if (!isAdmin) return <Navigate to="/dashboard" replace />;
 
   return <Outlet />;

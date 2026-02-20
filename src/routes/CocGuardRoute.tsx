@@ -10,7 +10,7 @@ export default function CocGuardRoute() {
 
   const cocNumber = Number(params.cocNumber);
 
-  if (loading) return <LoadingSpinner label="Loading profile…" />;
+  if (loading) return <LoadingSpinner label="Loading profile…" fullScreen />;
   if (!profile) return <Navigate to="/login" replace />;
 
   const unlocked = effectiveUnlockedCoc(profile);
