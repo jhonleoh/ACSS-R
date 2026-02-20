@@ -125,7 +125,7 @@ export default function LoginPage() {
   ];
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-8 sm:px-6">
+    <div className="flex min-h-screen items-center justify-center px-3 py-4 sm:px-6 sm:py-8">
       <div className="animate-fade-in grid w-full max-w-6xl overflow-hidden rounded-3xl border border-slate-200/50 bg-white/90 shadow-2xl shadow-slate-900/[0.08] backdrop-blur-xl dark:border-slate-700/50 dark:bg-slate-900/80 dark:shadow-black/30 lg:grid-cols-[1.1fr_1fr]">
         {/* Left panel - Hero */}
         <aside className="relative hidden overflow-hidden bg-gradient-to-br from-sky-600 via-cyan-600 to-teal-600 p-10 text-white lg:flex lg:flex-col">
@@ -169,7 +169,7 @@ export default function LoginPage() {
         </aside>
 
         {/* Right panel - Form */}
-        <section className="p-6 sm:p-8 lg:p-10">
+        <section className="p-4 sm:p-8 lg:p-10">
           <div className="text-center lg:text-left">
             <Wordmark
               size="md"
@@ -177,10 +177,10 @@ export default function LoginPage() {
               tagline={FULL_APP_NAME}
               className="mx-auto lg:mx-0 lg:items-start lg:text-left"
             />
-            <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
+            <h2 className="mt-3 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:mt-4 sm:text-3xl">
               {mode === 'login' ? 'Welcome back' : 'Create your account'}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400 sm:mt-2 sm:text-sm">
               {mode === 'login'
                 ? 'Sign in to access your NCII modules, lessons, and competency assessments.'
                 : 'Get started with your learning journey today.'}
@@ -188,7 +188,7 @@ export default function LoginPage() {
           </div>
 
           {/* Mode toggle */}
-          <div className="mt-6 flex gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/80">
+          <div className="mt-4 flex gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/80 sm:mt-6">
             <button
               type="button"
               onClick={() => setMode('login')}
@@ -213,7 +213,7 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          <form onSubmit={submit} className="mt-4 space-y-3 sm:mt-6 sm:space-y-4">
             {mode === 'signup' ? (
               <label className="block animate-fade-in-up">
                 <span className="field-label">Display name (optional)</span>
@@ -326,7 +326,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-8 text-center text-[11px] leading-relaxed text-slate-400 dark:text-slate-500 lg:text-left">
+          <div className="mt-5 text-center text-[10px] leading-relaxed text-slate-400 dark:text-slate-500 sm:mt-8 sm:text-[11px] lg:text-left">
             ACSS-R is a learning support app for {FULL_APP_NAME} and is not an official TESDA system.
           </div>
         </section>

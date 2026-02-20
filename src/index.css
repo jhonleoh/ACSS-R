@@ -287,34 +287,49 @@ body,
 
   /* Stat card component */
   .stat-card {
-    @apply rounded-2xl border border-slate-200/50 bg-gradient-to-br from-white to-slate-50/80 p-5
+    @apply rounded-xl border border-slate-200/50 bg-gradient-to-br from-white to-slate-50/80 p-3
            transition-all duration-300
            hover:shadow-card-hover
            dark:border-slate-800/50 dark:from-slate-900/90 dark:to-slate-800/60;
   }
 
+  @screen sm {
+    .stat-card {
+      @apply rounded-2xl p-5;
+    }
+  }
+
   /* Badge variants */
   .badge-success {
-    @apply inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700
+    @apply inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700
            ring-1 ring-emerald-100
            dark:bg-emerald-900/30 dark:text-emerald-300 dark:ring-emerald-800/40;
   }
 
   .badge-danger {
-    @apply inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700
+    @apply inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700
            ring-1 ring-rose-100
            dark:bg-rose-900/30 dark:text-rose-300 dark:ring-rose-800/40;
   }
 
   .badge-neutral {
-    @apply inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600
+    @apply inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600
            dark:bg-slate-800 dark:text-slate-400;
   }
 
   .badge-warning {
-    @apply inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700
+    @apply inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700
            ring-1 ring-amber-100
            dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800/40;
+  }
+
+  @screen sm {
+    .badge-success,
+    .badge-danger,
+    .badge-neutral,
+    .badge-warning {
+      @apply px-2.5 text-[11px];
+    }
   }
 
   .rte-editor:empty::before {
