@@ -23,10 +23,17 @@ function sanitizeText(value: unknown) {
   return String(value ?? '').trim();
 }
 
+function normalizeVideoSource(value: unknown, hasUploadedVideo: boolean): 'youtube' | 'upload' {
+  const raw = sanitizeText(value).toLowerCase();
+  if (raw === 'upload' || raw === 'youtube') return raw;
+  return hasUploadedVideo ? 'upload' : 'youtube';
+}
+
 function emptyLearningOutcome(index: number): LearningOutcome {
   return {
     lo_id: `lo${index + 1}`,
     title: 'New LO',
+    video_source: 'youtube',
     youtube_url: '',
     video_url: '',
     video_file_id: '',
@@ -40,6 +47,8 @@ function normalizeLearningOutcome(raw: Partial<LearningOutcome> | undefined, ind
   const fallback = emptyLearningOutcome(index);
   const legacyVideoId = sanitizeText(raw?.video_id);
   const youtubeUrl = sanitizeText(raw?.youtube_url) || (legacyVideoId ? `https://youtu.be/${legacyVideoId}` : '');
+  const videoUrl = sanitizeText(raw?.video_url);
+  const videoSource = normalizeVideoSource(raw?.video_source, Boolean(videoUrl));
   const contentImages = Array.isArray(raw?.content_images)
     ? raw.content_images
         .map((asset) => ({
@@ -52,8 +61,9 @@ function normalizeLearningOutcome(raw: Partial<LearningOutcome> | undefined, ind
   return {
     lo_id: sanitizeText(raw?.lo_id) || fallback.lo_id,
     title: sanitizeText(raw?.title) || fallback.title,
+    video_source: videoSource,
     youtube_url: youtubeUrl,
-    video_url: sanitizeText(raw?.video_url),
+    video_url: videoUrl,
     video_file_id: sanitizeText(raw?.video_file_id),
     content_text: String(raw?.content_text ?? ''),
     content_images: contentImages,
@@ -84,6 +94,7 @@ function cloneCoc(data: CurriculumDoc): CurriculumDoc {
 function sanitizeLearningOutcome(lo: LearningOutcome, index: number): LearningOutcome {
   const loId = sanitizeText(lo.lo_id) || `lo${index + 1}`;
   const title = sanitizeText(lo.title) || `Learning Outcome ${index + 1}`;
+  const videoSource = normalizeVideoSource(lo.video_source, Boolean(sanitizeText(lo.video_url)));
   const youtubeUrl = sanitizeText(lo.youtube_url);
   const videoUrl = sanitizeText(lo.video_url);
   const videoFileId = sanitizeText(lo.video_file_id);
@@ -94,6 +105,7 @@ function sanitizeLearningOutcome(lo: LearningOutcome, index: number): LearningOu
   const next: LearningOutcome = {
     lo_id: loId,
     title,
+    video_source: videoSource,
     content_text: contentText,
   };
 
@@ -362,6 +374,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
       });
       stagedUploadFileIdsRef.current.add(uploaded.fileId);
       updateLo(idx, {
+        video_source: 'upload',
         video_url: uploaded.url,
         video_file_id: uploaded.fileId,
         youtube_url: '',
@@ -381,7 +394,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
     if (!currentLo?.video_url) return;
 
     const fileId = sanitizeText(currentLo.video_file_id);
-    updateLo(idx, { video_url: '', video_file_id: '' });
+    updateLo(idx, { video_source: 'upload', video_url: '', video_file_id: '' });
 
     // For newly-uploaded-but-unsaved files, delete immediately.
     if (fileId && stagedUploadFileIdsRef.current.has(fileId) && !collectCocAssetIds(persistedDoc).has(fileId)) {
@@ -524,7 +537,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
 
             <div className="mt-3 space-y-4">
               {doc.learning_outcomes.map((lo, idx) => {
-                const videoSource = lo.video_url ? 'upload' : 'youtube';
+                const videoSource = lo.video_source ?? (lo.video_url ? 'upload' : 'youtube');
                 const youtubePreviewUrl = getYouTubeEmbedUrl(lo.youtube_url || lo.video_id);
 
                 return (
@@ -564,9 +577,9 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                           onChange={(e) => {
                             const source = e.target.value;
                             if (source === 'upload') {
-                              updateLo(idx, { youtube_url: '', video_id: '' });
+                              updateLo(idx, { video_source: 'upload', youtube_url: '', video_id: '' });
                             } else {
-                              updateLo(idx, { video_url: '', video_file_id: '' });
+                              updateLo(idx, { video_source: 'youtube', video_url: '', video_file_id: '' });
                             }
                           }}
                           className="input-field"

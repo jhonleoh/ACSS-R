@@ -22,6 +22,8 @@ export type AppSettings = {
 export type LearningOutcome = {
   lo_id: string; // e.g. "lo1"
   title: string;
+  /** Editor preference for video input mode. */
+  video_source?: 'youtube' | 'upload';
   /** Legacy YouTube ID support. Prefer youtube_url for new data. */
   video_id?: string;
   /** Full YouTube URL (watch/share/embed). */
