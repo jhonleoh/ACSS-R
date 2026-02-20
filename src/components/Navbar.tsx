@@ -71,7 +71,7 @@ export default function Navbar({ onMenu }: { onMenu?: () => void }) {
       <div className="page-container flex items-center justify-between gap-2 py-2 sm:gap-3 sm:py-3">
         <div className="flex items-center gap-2">
           <button
-            className="-ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-all duration-200 active:bg-sky-100 hover:bg-sky-50 hover:text-sky-700 dark:text-slate-300 dark:active:bg-sky-950/60 dark:hover:bg-sky-950/40 dark:hover:text-sky-300 sm:h-10 sm:w-10 sm:rounded-xl md:hidden"
+            className="-ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-800 transition-all duration-200 active:bg-sky-100 hover:bg-sky-50 hover:text-sky-700 dark:text-slate-200 dark:active:bg-sky-950/60 dark:hover:bg-sky-950/40 dark:hover:text-sky-300 sm:h-10 sm:w-10 sm:rounded-xl md:hidden"
             onClick={onMenu}
             aria-label="Open navigation"
           >

@@ -69,6 +69,7 @@ export default function AdminPage() {
   const { push } = useToast();
 
   const [tab, setTab] = useState<TabKey>('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedContentCocId, setSelectedContentCocId] = useState<string>('');
 
   // Students
@@ -313,7 +314,7 @@ export default function AdminPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <Navbar />
+        <Navbar onMenu={() => setMobileMenuOpen(true)} />
         <LoadingSpinner label="Loading admin..." />
       </div>
     );
@@ -321,11 +322,68 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen">
-      <Navbar />
+      <Navbar onMenu={() => setMobileMenuOpen(true)} />
+
+      {/* Mobile admin drawer */}
+      <div
+        className={clsx(
+          'fixed inset-0 z-50 md:hidden transition-all duration-300 ease-in-out',
+          mobileMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'
+        )}
+      >
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className={clsx(
+            'absolute inset-0 bg-slate-950/50 backdrop-blur-sm transition-all duration-300 ease-in-out',
+            mobileMenuOpen ? 'opacity-100' : 'opacity-0'
+          )}
+        />
+        <div
+          className={clsx(
+            'absolute left-0 top-0 h-full w-[min(78vw,280px)] overflow-hidden border-r border-slate-200 bg-white shadow-2xl shadow-slate-900/20 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/50',
+            'transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          )}
+        >
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Admin Panel</div>
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-700 transition-all duration-200 hover:bg-slate-100 active:bg-slate-200 active:scale-95 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700"
+              aria-label="Close menu"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+          <nav className="flex-1 overflow-y-auto px-2 py-3">
+            <ul className="space-y-0.5">
+              {TAB_CONFIG.map((t) => (
+                <li key={t.key}>
+                  <button
+                    onClick={() => {
+                      setTab(t.key);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={clsx(
+                      'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-all duration-200',
+                      tab === t.key
+                        ? 'bg-sky-50 text-sky-700 shadow-sm ring-1 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800/60'
+                        : 'text-slate-800 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white'
+                    )}
+                  >
+                    {t.icon}
+                    {t.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
 
       <div className="mx-auto flex max-w-[1400px]">
         {/* Sidebar navigation - desktop */}
-        <aside className="hidden w-56 shrink-0 border-r border-slate-200/50 bg-white/70 backdrop-blur-2xl dark:border-slate-800/50 dark:bg-slate-950/60 lg:block">
+        <aside className="hidden w-56 shrink-0 border-r border-slate-200/50 bg-white/70 backdrop-blur-2xl dark:border-slate-800/50 dark:bg-slate-950/60 md:block">
           <div className="sticky top-[57px] flex h-[calc(100vh-57px)] flex-col">
             <div className="px-4 pt-5 pb-3">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Admin Panel</div>
@@ -353,29 +411,8 @@ export default function AdminPage() {
           </div>
         </aside>
 
-        {/* Mobile tab bar */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200/60 bg-white/95 backdrop-blur-xl safe-bottom lg:hidden dark:border-slate-800/60 dark:bg-slate-950/95">
-          <div className="scrollbar-hide flex overflow-x-auto">
-            {TAB_CONFIG.map((t) => (
-              <button
-                key={t.key}
-                onClick={() => setTab(t.key)}
-                className={clsx(
-                  'flex flex-1 min-w-[64px] flex-col items-center gap-0.5 px-2 py-2 text-[10px] font-medium transition-colors',
-                  tab === t.key
-                    ? 'text-sky-600 dark:text-sky-400'
-                    : 'text-slate-400 dark:text-slate-500'
-                )}
-              >
-                {t.icon}
-                <span className="truncate">{t.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* Main content */}
-        <main className="flex-1 px-3 py-4 pb-20 sm:px-5 sm:py-5 lg:pb-5">
+        <main className="flex-1 px-3 py-4 sm:px-5 sm:py-5">
           {/* Page header - compact */}
           <div className="mb-4 animate-fade-in sm:mb-5">
             <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
