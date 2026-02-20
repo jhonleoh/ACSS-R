@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CurriculumDoc, QuizDoc, QuizQuestion } from '../lib/types';
 import { adminDeleteQuizDoc, adminUpsertQuizDoc, getAllCurriculumDocs, getQuizDoc } from '../lib/firestore';
 import { hashAnswer } from '../lib/utils';
 import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
+import clsx from 'clsx';
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 };
 
 type CurriculumListItem = { id: string; data: CurriculumDoc };
+type EditorMode = 'visual' | 'json';
 
 function cocNumberFromId(id: string) {
   const n = Number(String(id).replace('coc_', ''));
@@ -52,6 +54,65 @@ function emptyQuiz(): QuizDoc {
   return { questions: [] };
 }
 
+/** Convert quiz questions to a simplified JSON format for the JSON editor. */
+function quizToJsonText(questions: QuizQuestion[]): string {
+  const simplified = questions.map((q) => ({
+    question: q.q_text,
+    options: [...q.options],
+    correct_answer: getCorrectIndex(q) + 1,
+  }));
+  return JSON.stringify(simplified, null, 2);
+}
+
+/** Parse the simplified JSON format back into QuizQuestion[]. */
+function jsonTextToQuiz(text: string): QuizQuestion[] | string {
+  try {
+    const parsed = JSON.parse(text);
+    if (!Array.isArray(parsed)) return 'JSON must be an array of question objects.';
+    const questions: QuizQuestion[] = [];
+    for (let i = 0; i < parsed.length; i++) {
+      const item = parsed[i];
+      if (!item || typeof item !== 'object') return `Item ${i + 1} is not an object.`;
+      const qText = String(item.question ?? item.q_text ?? '');
+      const opts = Array.isArray(item.options) ? item.options.map(String) : [];
+      if (opts.length < 2) return `Item ${i + 1}: needs at least 2 options.`;
+      const correctIdx = typeof item.correct_answer === 'number' ? item.correct_answer - 1 : 0;
+      const normalized = normalizeQuestion({
+        q_text: qText,
+        options: opts,
+        correct_hash: hashAnswer(opts[clampOptionIndex(correctIdx)] ?? ''),
+      });
+      questions.push(normalized);
+    }
+    return questions;
+  } catch {
+    return 'Invalid JSON. Please check the syntax.';
+  }
+}
+
+const JSON_SAMPLE = `[
+  {
+    "question": "What is the main component of a CPU?",
+    "options": [
+      "Arithmetic Logic Unit",
+      "Hard Drive",
+      "RAM",
+      "Power Supply"
+    ],
+    "correct_answer": 1
+  },
+  {
+    "question": "Which port is used for internet connection?",
+    "options": [
+      "VGA",
+      "HDMI",
+      "RJ-45",
+      "USB"
+    ],
+    "correct_answer": 3
+  }
+]`;
+
 export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, onOpenCurriculum }: Props) {
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [quizLoading, setQuizLoading] = useState(false);
@@ -60,6 +121,11 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
   const [cocs, setCocs] = useState<CurriculumListItem[]>([]);
   const [selectedLoId, setSelectedLoId] = useState<string>('');
   const [quiz, setQuiz] = useState<QuizDoc | null>(null);
+
+  const [editorMode, setEditorMode] = useState<EditorMode>('json');
+  const [jsonText, setJsonText] = useState('');
+  const [jsonError, setJsonError] = useState<string | null>(null);
+  const jsonRef = useRef<HTMLTextAreaElement>(null);
 
   const selectedCocNumber = useMemo(() => cocNumberFromId(selectedCocId || 'coc_1'), [selectedCocId]);
 
@@ -120,6 +186,8 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
           }
         : emptyQuiz();
       setQuiz(normalized);
+      setJsonText(quizToJsonText(normalized.questions));
+      setJsonError(null);
       if (!data) {
         push('No quiz yet for this LO. Add questions then save.', 'info');
       }
@@ -137,12 +205,46 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
       loadQuiz();
     } else {
       setQuiz(null);
+      setJsonText('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCocId, selectedLoId, loOptions]);
 
   const save = async () => {
-    if (!quiz || !selectedLoId) return;
+    if (!selectedLoId) return;
+
+    // If in JSON mode, parse and apply JSON first
+    if (editorMode === 'json') {
+      const result = jsonTextToQuiz(jsonText);
+      if (typeof result === 'string') {
+        setJsonError(result);
+        push(result, 'error');
+        return;
+      }
+      setQuiz({ questions: result });
+      setJsonError(null);
+
+      setSaving(true);
+      try {
+        const sanitized: QuizDoc = {
+          questions: result.map((q) => ({
+            q_text: q.q_text,
+            options: ensureOptionCount(q.options),
+            correct_hash: q.correct_hash,
+          })),
+        };
+        await adminUpsertQuizDoc(selectedCocNumber, selectedLoId, sanitized);
+        push('Quiz saved.', 'success');
+      } catch (e: unknown) {
+        logFriendlyError('Admin quiz save', e);
+        push(friendlyErrorMessage(e, 'Could not save quiz.'), 'error');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    if (!quiz) return;
     setSaving(true);
     try {
       const sanitized: QuizDoc = {
@@ -169,6 +271,8 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
     try {
       await adminDeleteQuizDoc(selectedCocNumber, selectedLoId);
       setQuiz(emptyQuiz());
+      setJsonText('[]');
+      setJsonError(null);
       push('Quiz deleted.', 'success');
     } catch (e: unknown) {
       logFriendlyError('Admin quiz delete', e);
@@ -208,6 +312,39 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
     });
   };
 
+  // Sync quiz state to JSON text when switching modes
+  const switchMode = useCallback((mode: EditorMode) => {
+    if (mode === 'json' && quiz) {
+      setJsonText(quizToJsonText(quiz.questions));
+      setJsonError(null);
+    } else if (mode === 'visual' && quiz) {
+      const result = jsonTextToQuiz(jsonText);
+      if (typeof result === 'string') {
+        push(result, 'error');
+        return;
+      }
+      setQuiz({ questions: result });
+      setJsonError(null);
+    }
+    setEditorMode(mode);
+  }, [quiz, jsonText, push]);
+
+  const applyJsonToQuiz = useCallback(() => {
+    const result = jsonTextToQuiz(jsonText);
+    if (typeof result === 'string') {
+      setJsonError(result);
+      return false;
+    }
+    setQuiz({ questions: result });
+    setJsonError(null);
+    return true;
+  }, [jsonText]);
+
+  const insertSample = () => {
+    setJsonText(JSON_SAMPLE);
+    setJsonError(null);
+  };
+
   return (
     <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
       <div className="surface-card p-3">
@@ -224,7 +361,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
 
         <div className="mt-3 max-h-[420px] overflow-auto rounded-xl bg-slate-50 dark:bg-slate-800/50">
           {catalogLoading ? (
-            <div className="p-3 text-sm text-slate-500">Loading…</div>
+            <div className="p-3 text-sm text-slate-500">Loading&hellip;</div>
           ) : (
             <ul>
               {cocs.map((c) => (
@@ -257,7 +394,8 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
         ) : null}
       </div>
 
-      <div className="surface-card p-4">
+      {/* Plain div avoids backdrop-blur which crashes mobile GPUs with many questions */}
+      <div className="rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-700/50 dark:bg-slate-900">
         {!selectedCocId ? (
           <div className="text-sm text-slate-500">Select a COC to manage quizzes.</div>
         ) : loOptions.length === 0 ? (
@@ -289,7 +427,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                   >
                     {loOptions.map((lo) => (
                       <option key={lo.lo_id} value={lo.lo_id}>
-                        {lo.lo_id} — {lo.title}
+                        {lo.lo_id} &mdash; {lo.title}
                       </option>
                     ))}
                   </select>
@@ -309,37 +447,114 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                   disabled={saving || !selectedLoId}
                   className="btn-primary px-3 py-2 disabled:opacity-60"
                 >
-                  {saving ? 'Saving…' : 'Save quiz'}
+                  {saving ? 'Saving\u2026' : 'Save quiz'}
                 </button>
               </div>
             </div>
 
+            {/* Editor mode toggle */}
             <div className="mt-4 flex items-center justify-between">
               <div>
-                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Questions</div>
+                <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  Questions {quiz ? `(${questions.length})` : ''}
+                </div>
                 <div className="text-xs text-slate-400 dark:text-slate-500">Target: 20 items per LO</div>
               </div>
-              <button
-                onClick={addQ}
-                disabled={!quiz}
-                className="rounded-xl px-3 py-2 text-sm font-medium text-sky-600 transition-colors hover:bg-sky-50 disabled:opacity-60 dark:text-sky-400 dark:hover:bg-sky-950/30"
-              >
-                Add question
-              </button>
+              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+                <button
+                  onClick={() => switchMode('json')}
+                  className={clsx(
+                    'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+                    editorMode === 'json'
+                      ? 'bg-white text-slate-800 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                  )}
+                >
+                  JSON
+                </button>
+                <button
+                  onClick={() => switchMode('visual')}
+                  className={clsx(
+                    'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+                    editorMode === 'visual'
+                      ? 'bg-white text-slate-800 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                  )}
+                >
+                  Visual
+                </button>
+              </div>
             </div>
 
             {quizLoading ? (
-              <div className="mt-3 text-sm text-slate-500">Loading quiz…</div>
+              <div className="mt-3 text-sm text-slate-500">Loading quiz&hellip;</div>
             ) : !quiz ? (
               <div className="mt-3 text-sm text-slate-500">Select a Learning Outcome.</div>
+            ) : editorMode === 'json' ? (
+              /* ===== JSON EDITOR ===== */
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={insertSample}
+                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-sky-600 transition-colors hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950/30"
+                  >
+                    Insert sample
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (applyJsonToQuiz()) push('JSON validated successfully.', 'success');
+                    }}
+                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                  >
+                    Validate
+                  </button>
+                </div>
+
+                {jsonError && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-400">
+                    {jsonError}
+                  </div>
+                )}
+
+                <textarea
+                  ref={jsonRef}
+                  value={jsonText}
+                  onChange={(e) => {
+                    setJsonText(e.target.value);
+                    setJsonError(null);
+                  }}
+                  spellCheck={false}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:border-sky-500 dark:focus:ring-sky-500"
+                  rows={Math.max(12, Math.min(30, jsonText.split('\n').length + 2))}
+                  placeholder={`Paste quiz JSON here. Format:\n${JSON_SAMPLE}`}
+                />
+
+                <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
+                  <strong>Format:</strong> Array of objects with{' '}
+                  <code className="rounded bg-slate-200 px-1 dark:bg-slate-700">question</code>,{' '}
+                  <code className="rounded bg-slate-200 px-1 dark:bg-slate-700">options</code> (array of 4 strings), and{' '}
+                  <code className="rounded bg-slate-200 px-1 dark:bg-slate-700">correct_answer</code> (1&ndash;4, which option is correct).
+                </div>
+              </div>
             ) : questions.length === 0 ? (
               <div className="mt-3 rounded-2xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 dark:border-slate-700">
-                No questions yet. Click “Add question”.
+                No questions yet. Click &ldquo;+ Add question&rdquo; or switch to JSON mode.
               </div>
             ) : (
+              /* ===== VISUAL EDITOR ===== */
               <div className="mt-3 space-y-3">
+                <div className="flex justify-end">
+                  <button
+                    onClick={addQ}
+                    disabled={!quiz}
+                    className="rounded-xl px-3 py-2 text-sm font-medium text-sky-600 transition-colors hover:bg-sky-50 disabled:opacity-60 dark:text-sky-400 dark:hover:bg-sky-950/30"
+                  >
+                    + Add question
+                  </button>
+                </div>
+
                 {questions.map((q, idx) => (
-                  <div key={idx} className="surface-card-soft p-3">
+                  <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
                     <div className="flex items-start justify-between gap-2">
                       <div className="text-sm font-medium text-slate-800 dark:text-slate-100">Question {idx + 1}</div>
                       <button
@@ -358,7 +573,6 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
                         onChange={(e) => updateQ(idx, { q_text: e.target.value })}
                         className="input-field"
                       />
-
                     </label>
 
                     <div className="mt-3 grid gap-2 md:grid-cols-2">
