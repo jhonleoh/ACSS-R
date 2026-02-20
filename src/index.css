@@ -316,6 +316,13 @@ body,
            ring-1 ring-amber-100
            dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800/40;
   }
+
+  .rte-editor:empty::before {
+    content: attr(data-placeholder);
+    color: rgb(148 163 184);
+    pointer-events: none;
+    display: block;
+  }
 }
 
 :focus-visible {

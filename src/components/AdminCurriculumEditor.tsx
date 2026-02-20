@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import MarkdownEditor from './MarkdownEditor';
+import RichTextEditor from './RichTextEditor';
 import { deleteImageKitFile, uploadFileToImageKit } from '../lib/imagekit';
 import { collectLearningOutcomeAssetIds, filterContentImageAssets, getYouTubeEmbedUrl } from '../lib/media';
 import type { CurriculumDoc, LearningOutcome } from '../lib/types';
@@ -590,7 +590,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                         <div className="text-sm">
                           <div className="field-label">Upload video</div>
                           <label className="btn-soft w-full cursor-pointer justify-center">
-                            {videoUploadingMap[idx] ? 'Uploading…' : 'Choose video file'}
+                            {videoUploadingMap[idx] ? 'Uploading…' : 'Upload video (opens file picker)'}
                             <input
                               type="file"
                               accept="video/*"
@@ -604,6 +604,9 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                               }}
                             />
                           </label>
+                          <div className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                            Select a video file from your device. It will be uploaded to ImageKit.
+                          </div>
                         </div>
                       )}
                     </div>
@@ -658,7 +661,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
 
                     <div className="mt-3">
                       <div className="field-label">Content (Editor + Markdown + Image Upload)</div>
-                      <MarkdownEditor
+                      <RichTextEditor
                         value={lo.content_text}
                         onChange={(value) => updateLo(idx, { content_text: value })}
                         onUploadImage={async (file) => {
@@ -673,8 +676,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
                         onUploadError={() => {
                           // Error toast already emitted in onUploadImage.
                         }}
-                        rows={8}
-                        placeholder="Write content here. Use the toolbar for quick formatting."
+                        placeholder="Start writing your lesson content..."
                       />
                       <div className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                         {contentUploadingMap[idx]

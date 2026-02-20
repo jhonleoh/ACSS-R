@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
+import DOMPurify from 'dompurify';
 import remarkGfm from 'remark-gfm';
 import Navbar from '../components/Navbar';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -99,6 +100,9 @@ export default function LearningOutcomePage() {
 
   const uploadedVideoUrl = String(lo.video_url ?? '').trim();
   const youtubeUrl = getYouTubeEmbedUrl(lo.youtube_url || lo.video_id);
+  const rawContent = String(lo.content_text ?? '');
+  const hasHtmlContent = /<\s*[a-z][^>]*>/i.test(rawContent);
+  const sanitizedHtmlContent = hasHtmlContent ? DOMPurify.sanitize(rawContent) : '';
   const criteriaList = (lo.practical_criteria ?? '')
     .split('\n')
     .map((s) => s.trim())
@@ -187,7 +191,11 @@ export default function LearningOutcomePage() {
 
             {/* Content card */}
             <div className="surface-card animate-fade-in-up prose-learning max-w-none p-5 sm:p-6" style={{ animationDelay: '100ms' }}>
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{lo.content_text}</ReactMarkdown>
+              {hasHtmlContent ? (
+                <div dangerouslySetInnerHTML={{ __html: sanitizedHtmlContent }} />
+              ) : (
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{rawContent}</ReactMarkdown>
+              )}
             </div>
           </section>
 
