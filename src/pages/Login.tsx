@@ -75,9 +75,53 @@ export default function LoginPage() {
   };
 
   const features = [
-    { icon: '📊', text: 'Track module completion in real-time' },
-    { icon: '📝', text: 'Take 20-item quizzes with instant scoring' },
-    { icon: '🔓', text: 'Unlock the next COC only after mastery' },
+    {
+      icon: (
+        <svg
+          aria-hidden="true"
+          className="h-5 w-5 text-white"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.8}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.5h3.75V21H3v-7.5zm7.125-4.5h3.75V21h-3.75V9zm7.125-6h3.75v18h-3.75V3z" />
+        </svg>
+      ),
+      text: 'Track module completion in real-time',
+    },
+    {
+      icon: (
+        <svg
+          aria-hidden="true"
+          className="h-5 w-5 text-white"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.8}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 4.5h6m-6 15h6M6.75 3h10.5a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0117.25 21H6.75a2.25 2.25 0 01-2.25-2.25V5.25A2.25 2.25 0 016.75 3z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 11.25l2.25 2.25 5.25-5.25" />
+        </svg>
+      ),
+      text: 'Take 20-item quizzes with instant scoring',
+    },
+    {
+      icon: (
+        <svg
+          aria-hidden="true"
+          className="h-5 w-5 text-white"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.8}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V7.875a4.125 4.125 0 10-8.25 0V10.5m-.75 10.5h9a2.25 2.25 0 002.25-2.25V12.75a2.25 2.25 0 00-2.25-2.25h-9a2.25 2.25 0 00-2.25 2.25v6a2.25 2.25 0 002.25 2.25z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v1.5" />
+        </svg>
+      ),
+      text: 'Unlock the next COC only after mastery',
+    },
   ];
 
   return (
@@ -110,7 +154,9 @@ export default function LoginPage() {
                   key={i}
                   className="flex items-center gap-3 rounded-xl bg-white/[0.12] px-4 py-3 backdrop-blur-sm transition-all duration-300 hover:bg-white/[0.18]"
                 >
-                  <span className="text-lg">{f.icon}</span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/30">
+                    {f.icon}
+                  </span>
                   <span className="text-sm font-medium">{f.text}</span>
                 </div>
               ))}
