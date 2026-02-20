@@ -18,10 +18,22 @@ import type { CurriculumDoc, QuizQuestion } from '../lib/types';
 import { hashAnswer, loKey } from '../lib/utils';
 import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
 
-function shuffleQuestions(questions: QuizQuestion[]) {
+function seededRandom(seed: number) {
+  // Simple mulberry32 PRNG
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleQuestions(questions: QuizQuestion[], seed: number) {
+  const rng = seededRandom(seed);
   const copy = questions.map((q) => ({ ...q, options: [...q.options] }));
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
@@ -93,7 +105,19 @@ export default function QuizPage() {
           push(`Note: This quiz has ${quizDoc.questions.length} items (requirement is 20).`, 'info');
         }
 
-        const shuffledQuestions = shuffleQuestions(quizDoc.questions);
+        const shuffledQuestions = (() => {
+          // Use a stable seed so that restoring answers from localStorage maps correctly.
+          const seedKey = `quiz_seed_${cocNumber}_${loId}`;
+          let seed: number;
+          const storedSeed = localStorage.getItem(seedKey);
+          if (storedSeed) {
+            seed = Number(storedSeed);
+          } else {
+            seed = Math.floor(Math.random() * 2147483647);
+            localStorage.setItem(seedKey, String(seed));
+          }
+          return shuffleQuestions(quizDoc.questions, seed);
+        })();
 
         setQuestions(shuffledQuestions);
         setCurriculum(cocDoc);
@@ -123,8 +147,7 @@ export default function QuizPage() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cocNumberRaw, loId]);
+  }, [cocNumberRaw, loId]); // Re-fetch when route params change
 
   // --- Quiz persistence: save answers to localStorage on change ---
   useEffect(() => {
@@ -137,8 +160,13 @@ export default function QuizPage() {
   // Clear saved progress after successful submission
   const clearSavedProgress = useCallback(() => {
     if (!storageKey) return;
-    try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
-  }, [storageKey]);
+    try {
+      localStorage.removeItem(storageKey);
+      // Also clear the shuffle seed so next attempt gets a new order
+      const seedKey = `quiz_seed_${cocNumber}_${loId}`;
+      localStorage.removeItem(seedKey);
+    } catch { /* ignore */ }
+  }, [storageKey, cocNumber, loId]);
 
   if (!curriculum || questions.length === 0) {
     return (

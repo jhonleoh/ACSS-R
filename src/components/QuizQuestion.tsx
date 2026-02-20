@@ -34,7 +34,7 @@ export default function QuizQuestionCard({
         <div className="text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm">{question.q_text}</div>
       </div>
 
-      <div className="mt-2.5 grid gap-1.5 sm:mt-4 sm:gap-2.5">
+      <div role="radiogroup" aria-label={`Question ${index + 1} options`} className="mt-2.5 grid gap-1.5 sm:mt-4 sm:gap-2.5">
         {question.options.map((opt, i) => {
           const selected = value === i;
           const userSelected = feedback?.userIndex === i;
@@ -45,6 +45,9 @@ export default function QuizQuestionCard({
             <button
               key={i}
               type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={`Option ${String.fromCharCode(65 + i)}: ${opt}`}
               disabled={disabled || isReview}
               onClick={() => onChange(i)}
               className={clsx(

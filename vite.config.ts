@@ -8,7 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{html,css,js,png,svg}'],
+        globPatterns: ['**/*.{html,css,js,png,svg,woff2,json}'],
       },
       manifest: {
         name: 'ACSS-R',

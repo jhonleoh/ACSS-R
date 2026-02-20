@@ -119,7 +119,7 @@ export async function adminListUsers() {
 
 export async function adminUpdateUser(uid: string, patch: Partial<UserProfile>) {
   const ref = doc(db, 'users', uid);
-  await updateDoc(ref, patch as any);
+  await updateDoc(ref, patch as Record<string, unknown>);
 }
 
 export async function adminGetUserProgress(uid: string) {

@@ -192,8 +192,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
 
   useEffect(() => {
     refreshCurriculum();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, []); // Run once on mount
 
   useEffect(() => {
     if (loOptions.length === 0) {
@@ -239,8 +238,7 @@ export default function AdminQuizEditor({ push, selectedCocId, onSelectCocId, on
       setQuiz(null);
       setTextContent('');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCocId, selectedLoId, loOptions]);
+  }, [selectedCocId, selectedLoId, loOptions]); // intentionally triggers on these deps
 
   const save = async () => {
     if (!selectedLoId) return;

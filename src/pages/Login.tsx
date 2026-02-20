@@ -297,7 +297,7 @@ export default function LoginPage() {
 
             <div className="relative flex items-center py-2">
               <div className="flex-1 border-t border-slate-200/80 dark:border-slate-700/80" />
-              <span className="px-4 text-xs font-medium text-slate-400 dark:text-slate-500">or continue with</span>
+              <span className="px-4 text-xs font-medium text-slate-400 dark:text-slate-500">or</span>
               <div className="flex-1 border-t border-slate-200/80 dark:border-slate-700/80" />
             </div>
 

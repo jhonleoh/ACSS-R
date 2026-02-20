@@ -160,7 +160,7 @@ export default function RichTextEditor({
   const execCommand = useCallback(
     (command: string, commandValue?: string) => {
       editorRef.current?.focus();
-      document.execCommand(command, false, commandValue ?? null);
+      document.execCommand(command, false, commandValue ?? undefined);
       handleInput();
       updateFormatState();
     },

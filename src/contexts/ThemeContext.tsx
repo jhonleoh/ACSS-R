@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ThemeMode } from '../lib/types';
 import { updateUserTheme } from '../lib/firestore';
 import { useAuth } from './AuthContext';
+import { getLocalTheme } from '../lib/utils';
 
 type ThemeContextValue = {
   theme: ThemeMode;
@@ -17,11 +18,6 @@ function applyThemeToDom(theme: ThemeMode) {
   else root.classList.remove('dark');
 }
 
-function getLocalTheme(): ThemeMode {
-  const raw = localStorage.getItem('acssr_theme');
-  return raw === 'dark' ? 'dark' : 'light';
-}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { user, profile, setProfileThemeLocal } = useAuth();
   const [theme, setThemeState] = useState<ThemeMode>(() => getLocalTheme());
@@ -34,14 +30,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setThemeState(profile.theme);
       localStorage.setItem('acssr_theme', profile.theme);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.theme]);
+  }, [profile?.theme]); // theme is intentionally omitted to avoid loops
 
   useEffect(() => {
     applyThemeToDom(theme);
   }, [theme]);
 
-  const setTheme = async (mode: ThemeMode) => {
+  const setTheme = useCallback(async (mode: ThemeMode) => {
     // 1) Save preference to localStorage first (requirement)
     localStorage.setItem('acssr_theme', mode);
     setThemeState(mode);
@@ -55,13 +50,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         // If Firestore write fails (offline/permissions), keep local preference.
       }
     }
-  };
+  }, [user, setProfileThemeLocal]);
 
-  const toggleTheme = async () => {
-    await setTheme(theme === 'dark' ? 'light' : 'dark');
-  };
+  const toggleTheme = useCallback(async () => {
+    setThemeState((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('acssr_theme', next);
+      setProfileThemeLocal(next);
+      if (user) {
+        updateUserTheme(user.uid, next).catch(() => {});
+      }
+      return next;
+    });
+  }, [user, setProfileThemeLocal]);
 
-  const value = useMemo(() => ({ theme, toggleTheme, setTheme }), [theme]);
+  const value = useMemo(() => ({ theme, toggleTheme, setTheme }), [theme, toggleTheme, setTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

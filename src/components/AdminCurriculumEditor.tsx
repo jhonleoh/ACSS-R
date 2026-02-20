@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import RichTextEditor from './RichTextEditor';
+import ConfirmModal from './ConfirmModal';
 import { deleteImageKitFile, uploadFileToImageKit } from '../lib/imagekit';
 import { collectLearningOutcomeAssetIds, filterContentImageAssets, getYouTubeEmbedUrl } from '../lib/media';
 import type { CurriculumDoc, LearningOutcome } from '../lib/types';
 import { adminDeleteCurriculumDoc, adminUpsertCurriculumDoc, getAllCurriculumDocs, getCurriculumDoc } from '../lib/firestore';
 import { friendlyErrorMessage, logFriendlyError } from '../lib/firebaseAuthErrors';
+import { useUnsavedChangesWarning } from '../lib/useUnsavedChangesWarning';
 
 type ToastFn = (msg: string, type?: 'success' | 'error' | 'info') => void;
 type Props = {
@@ -149,6 +151,12 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
   const [saving, setSaving] = useState(false);
   const [videoUploadingMap, setVideoUploadingMap] = useState<Record<number, boolean>>({});
   const [contentUploadingMap, setContentUploadingMap] = useState<Record<number, boolean>>({});
+  const [confirmModal, setConfirmModal] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({ open: false, title: '', message: '', onConfirm: () => {} });
 
   const [cocs, setCocs] = useState<CurriculumListItem[]>([]);
   const [doc, setDoc] = useState<CurriculumDoc | null>(null);
@@ -160,6 +168,13 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
     const highest = cocs.reduce((max, coc) => Math.max(max, cocNumberFromId(coc.id)), 0);
     return Math.max(1, highest + 1);
   }, [cocs]);
+
+  // Warn before leaving with unsaved edits
+  const hasUnsavedChanges = useMemo(() => {
+    if (!doc && !persistedDoc) return false;
+    return JSON.stringify(doc) !== JSON.stringify(persistedDoc);
+  }, [doc, persistedDoc]);
+  useUnsavedChangesWarning(hasUnsavedChanges);
 
   const setVideoUploading = (index: number, busy: boolean) => {
     setVideoUploadingMap((prev) => {
@@ -211,8 +226,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
 
   useEffect(() => {
     refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, []); // Run once on mount
 
   useEffect(() => {
     (async () => {
@@ -245,8 +259,7 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCocId]);
+  }, [selectedCocId]); // Re-fetch when COC changes
 
   const addCoc = () => {
     const n = nextCocNumber;
@@ -292,31 +305,38 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
 
   const del = async () => {
     if (!selectedCocId) return;
-    if (!confirm(`Delete ${selectedCocId}? This cannot be undone.`)) return;
-    setSaving(true);
-    try {
-      const persistedIds = collectCocAssetIds(persistedDoc || doc);
-      const stagedIds = Array.from(stagedUploadFileIdsRef.current);
-      await adminDeleteCurriculumDoc(selectedNumber);
+    setConfirmModal({
+      open: true,
+      title: 'Delete COC',
+      message: `Delete ${selectedCocId}? This cannot be undone.`,
+      onConfirm: async () => {
+        setConfirmModal((prev) => ({ ...prev, open: false }));
+        setSaving(true);
+        try {
+          const persistedIds = collectCocAssetIds(persistedDoc || doc);
+          const stagedIds = Array.from(stagedUploadFileIdsRef.current);
+          await adminDeleteCurriculumDoc(selectedNumber);
 
-      const cleanup = await cleanupImageKitFiles([...persistedIds, ...stagedIds]);
-      stagedUploadFileIdsRef.current = new Set();
+          const cleanup = await cleanupImageKitFiles([...persistedIds, ...stagedIds]);
+          stagedUploadFileIdsRef.current = new Set();
 
-      if (cleanup.failed > 0) {
-        push(`COC deleted, but ${cleanup.failed} media file(s) could not be deleted from ImageKit.`, 'info');
-      } else {
-        push('COC deleted.', 'success');
-      }
+          if (cleanup.failed > 0) {
+            push(`COC deleted, but ${cleanup.failed} media file(s) could not be deleted from ImageKit.`, 'info');
+          } else {
+            push('COC deleted.', 'success');
+          }
 
-      setDoc(null);
-      setPersistedDoc(null);
-      await refresh();
-    } catch (e: unknown) {
-      logFriendlyError('Admin curriculum delete', e);
-      push(friendlyErrorMessage(e, 'Could not delete COC.'), 'error');
-    } finally {
-      setSaving(false);
-    }
+          setDoc(null);
+          setPersistedDoc(null);
+          await refresh();
+        } catch (e: unknown) {
+          logFriendlyError('Admin curriculum delete', e);
+          push(friendlyErrorMessage(e, 'Could not delete COC.'), 'error');
+        } finally {
+          setSaving(false);
+        }
+      },
+    });
   };
 
   const updateLo = (idx: number, patch: Partial<LearningOutcome>) => {
@@ -710,6 +730,17 @@ export default function AdminCurriculumEditor({ push, selectedCocId, onSelectCoc
           </>
         )}
       </div>
+
+      {/* Confirmation modal */}
+      <ConfirmModal
+        open={confirmModal.open}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmLabel="Yes, delete"
+        variant="danger"
+        onConfirm={confirmModal.onConfirm}
+        onCancel={() => setConfirmModal((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

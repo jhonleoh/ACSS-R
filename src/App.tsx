@@ -1,17 +1,19 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import LoginPage from './pages/Login';
-import ForgotPasswordPage from './pages/ForgotPassword';
-import DashboardPage from './pages/Dashboard';
-import LearningOutcomePage from './pages/LearningOutcome';
-import QuizPage from './pages/Quiz';
 import NotFoundPage from './pages/NotFound';
 import ProtectedRoute from './routes/ProtectedRoute';
 import CocGuardRoute from './routes/CocGuardRoute';
 import AdminOnlyRoute from './routes/AdminOnlyRoute';
-import AdminPage from './pages/Admin';
 import { useAuth } from './contexts/AuthContext';
 import LoadingSpinner from './components/LoadingSpinner';
+
+// Lazy-loaded pages for code splitting
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword'));
+const DashboardPage = lazy(() => import('./pages/Dashboard'));
+const LearningOutcomePage = lazy(() => import('./pages/LearningOutcome'));
+const QuizPage = lazy(() => import('./pages/Quiz'));
+const AdminPage = lazy(() => import('./pages/Admin'));
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
@@ -21,6 +23,7 @@ function HomeRedirect() {
 
 export default function App() {
   return (
+    <Suspense fallback={<LoadingSpinner label="Loading…" fullScreen />}>
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
@@ -41,5 +44,6 @@ export default function App() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </Suspense>
   );
 }

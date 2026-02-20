@@ -58,8 +58,7 @@ export default function LearningOutcomePage() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cocNumberRaw, loId]);
+  }, [cocNumberRaw, loId]); // Re-fetch when route params change
 
   useEffect(() => {
     let cancelled = false;

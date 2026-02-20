@@ -1,3 +1,10 @@
+import type { ThemeMode } from './types';
+
+export function getLocalTheme(): ThemeMode {
+  const raw = localStorage.getItem('acssr_theme');
+  return raw === 'dark' ? 'dark' : 'light';
+}
+
 export function cocDocId(cocNumber: number) {
   return `coc_${cocNumber}`;
 }

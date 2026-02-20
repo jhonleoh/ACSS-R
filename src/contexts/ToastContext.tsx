@@ -24,10 +24,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const push = (message: string, type: Toast['type'] = 'info') => {
     const toast: Toast = { id: id(), message, type };
     setToasts((prev) => [...prev, toast]);
-    // Auto-dismiss
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== toast.id));
-    }, 3500);
+    // Auto-dismiss is handled by individual ToastItem components
+    // to support pause-on-hover/focus
   };
 
   const remove = (toastId: string) => {

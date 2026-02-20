@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   GoogleAuthProvider,
   User,
@@ -13,7 +13,7 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../firebase';
 import type { ThemeMode, UserProfile } from '../lib/types';
-import { adminEmailList } from '../lib/utils';
+import { adminEmailList, getLocalTheme } from '../lib/utils';
 
 type AuthContextValue = {
   user: User | null;
@@ -34,11 +34,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 function deriveDisplayName(email: string) {
   const namePart = email.split('@')[0] ?? 'Student';
   return namePart.replace(/[._-]+/g, ' ').trim() || 'Student';
-}
-
-function getLocalTheme(): ThemeMode {
-  const raw = localStorage.getItem('acssr_theme');
-  return raw === 'dark' ? 'dark' : 'light';
 }
 
 async function ensureUserProfile(u: User): Promise<UserProfile> {
@@ -105,37 +100,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return adminEmailList().includes(email) || profile?.role === 'admin';
   }, [user?.email, profile?.role]);
 
-  const value: AuthContextValue = {
-    user,
-    profile,
-    loading,
-    isAdmin,
-    signInWithGoogle: async () => {
-      await signInWithPopup(auth, googleProvider);
-    },
-    signUpWithEmail: async (email: string, password: string, displayName?: string) => {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      if (displayName) {
-        await updateProfile(cred.user, { displayName });
-      }
-      // Profile creation is handled by onAuthStateChanged -> ensureUserProfile.
-    },
-    signInWithEmail: async (email: string, password: string) => {
-      await signInWithEmailAndPassword(auth, email, password);
-    },
-    resetPassword: async (email: string) => {
-      await sendPasswordResetEmail(auth, email);
-    },
-    logout: async () => {
-      await signOut(auth);
-    },
-    setProfileThemeLocal: (theme: ThemeMode) => {
-      setProfile((prev) => (prev ? { ...prev, theme } : prev));
-    },
-    setProfileCurrentCocLocal: (current_coc: number) => {
-      setProfile((prev) => (prev ? { ...prev, current_coc } : prev));
-    },
-  };
+  const signInWithGoogle = useCallback(async () => {
+    await signInWithPopup(auth, googleProvider);
+  }, []);
+
+  const signUpWithEmail = useCallback(async (email: string, password: string, displayName?: string) => {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    if (displayName) {
+      await updateProfile(cred.user, { displayName });
+    }
+  }, []);
+
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    await signInWithEmailAndPassword(auth, email, password);
+  }, []);
+
+  const resetPassword = useCallback(async (email: string) => {
+    await sendPasswordResetEmail(auth, email);
+  }, []);
+
+  const logout = useCallback(async () => {
+    await signOut(auth);
+  }, []);
+
+  const setProfileThemeLocal = useCallback((theme: ThemeMode) => {
+    setProfile((prev) => (prev ? { ...prev, theme } : prev));
+  }, []);
+
+  const setProfileCurrentCocLocal = useCallback((current_coc: number) => {
+    setProfile((prev) => (prev ? { ...prev, current_coc } : prev));
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      profile,
+      loading,
+      isAdmin,
+      signInWithGoogle,
+      signUpWithEmail,
+      signInWithEmail,
+      resetPassword,
+      logout,
+      setProfileThemeLocal,
+      setProfileCurrentCocLocal,
+    }),
+    [user, profile, loading, isAdmin, signInWithGoogle, signUpWithEmail, signInWithEmail, resetPassword, logout, setProfileThemeLocal, setProfileCurrentCocLocal]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

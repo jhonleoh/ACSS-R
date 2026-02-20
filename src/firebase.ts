@@ -14,7 +14,6 @@ const firebaseConfig = {
 if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId) {
   // Helpful console warning during local dev if env vars aren't set.
   // (Vite exposes env vars with the VITE_ prefix.)
-  // eslint-disable-next-line no-console
   console.warn(
     '[ACSS-R] Missing Firebase env vars. Create a .env.local based on .env.example before running.'
   );

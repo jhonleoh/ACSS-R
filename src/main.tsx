@@ -7,10 +7,12 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider } from './contexts/ToastContext';
 import ToastList from './components/ToastList';
+import ErrorBoundary from './components/ErrorBoundary';
 import { registerSW } from 'virtual:pwa-register';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
+    <ErrorBoundary>
     <AuthProvider>
       <ToastProvider>
         <ThemeProvider>
@@ -21,6 +23,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </ThemeProvider>
       </ToastProvider>
     </AuthProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );
 
