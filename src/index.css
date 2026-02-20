@@ -123,9 +123,9 @@ body,
   }
 
   .surface-card-soft {
-    @apply rounded-2xl border border-slate-200/50 bg-white/70 shadow-sm backdrop-blur-md
-           transition-all duration-300
-           dark:border-slate-700/40 dark:bg-slate-900/50;
+    @apply rounded-2xl border border-slate-200/50 bg-slate-50/80 shadow-sm
+           transition-shadow duration-300
+           dark:border-slate-700/40 dark:bg-slate-800/60;
   }
 
   .surface-card-interactive {
