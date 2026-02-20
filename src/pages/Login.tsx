@@ -33,6 +33,10 @@ export default function LoginPage() {
         push('Please enter email and password.', 'error');
         return;
       }
+      if (mode === 'signup' && !displayName.trim()) {
+        push('Please enter your name.', 'error');
+        return;
+      }
       if (mode === 'login') {
         await signInWithEmail(email, password);
         navigate(redirectTo, { replace: true });
@@ -204,13 +208,14 @@ export default function LoginPage() {
           <form onSubmit={submit} className="mt-4 space-y-3 sm:mt-6 sm:space-y-4">
             {mode === 'signup' ? (
               <label className="block animate-fade-in-up">
-                <span className="field-label">Display name (optional)</span>
+                <span className="field-label">Name</span>
                 <input
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   className="input-field"
                   placeholder="Juan Dela Cruz"
                   autoComplete="name"
+                  required
                 />
               </label>
             ) : null}
